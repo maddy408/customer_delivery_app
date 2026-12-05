@@ -1,0 +1,65 @@
+import { api } from './client';
+import type { CheckoutAddressInput, OrderDetail, OrderListItem, OrderPreview, PaymentMethod } from '../types/order';
+
+export async function previewOrder(
+  items: Array<{ variant_id: number; quantity: number }>,
+  pincode?: string,
+  couponCode?: string,
+  latitude?: number,
+  longitude?: number,
+): Promise<OrderPreview> {
+  const res = await api.post<OrderPreview>('/orders/preview', {
+    items,
+    pincode,
+    coupon_code: couponCode || undefined,
+    latitude,
+    longitude,
+  });
+  return res.data;
+}
+
+export async function checkout(
+  items: Array<{ variant_id: number; quantity: number }>,
+  address: CheckoutAddressInput,
+  paymentMethod: PaymentMethod,
+  couponCode?: string,
+): Promise<OrderDetail> {
+  const res = await api.post<{ order: OrderDetail }>('/orders/checkout', {
+    items,
+    address,
+    payment_method: paymentMethod,
+    coupon_code: couponCode || undefined,
+  });
+  return res.data.order;
+}
+
+export async function fetchMyOrders(): Promise<OrderListItem[]> {
+  const res = await api.get<{ orders: OrderListItem[] }>('/customers/orders');
+  return res.data.orders;
+}
+
+export async function fetchOrderDetail(id: number): Promise<OrderDetail> {
+  const res = await api.get<{ order: OrderDetail }>(`/orders/${id}`);
+  return res.data.order;
+}
+
+export async function cancelOrder(id: number, reason: string): Promise<OrderDetail> {
+  const res = await api.post<{ order: OrderDetail }>(`/orders/${id}/cancel`, { reason });
+  return res.data.order;
+}
+
+export async function fetchOrderDelivery(id: number): Promise<{
+  tracking_url: string | null;
+  courier_name: string | null;
+  tracking_number: string | null;
+  expected_delivery_date: string | null;
+  delivered_at: string | null;
+  status: string;
+} | null> {
+  try {
+    const res = await api.get(`/orders/${id}/delivery`);
+    return res.data.delivery;
+  } catch {
+    return null;
+  }
+}
