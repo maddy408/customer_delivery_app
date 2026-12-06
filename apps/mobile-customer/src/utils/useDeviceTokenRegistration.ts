@@ -1,0 +1,54 @@
+import { useEffect } from 'react';
+import { getApps } from '@react-native-firebase/app';
+import { AuthorizationStatus, getMessaging, getToken, onTokenRefresh, requestPermission } from '@react-native-firebase/messaging';
+import { registerDeviceToken } from '../api/deviceToken';
+import { useAuth } from '../store/AuthContext';
+
+/**
+ * Registers this device's FCM token with the backend whenever the customer
+ * is logged in — mirrors the storefront's web-push flow but using
+ * @react-native-firebase/messaging's native token instead of a VAPID key.
+ * Requires google-services.json / GoogleService-Info.plist to be added by
+ * the integrator (see README) — without them this silently no-ops.
+ */
+export function useDeviceTokenRegistration() {
+  const { isLoggedIn } = useAuth();
+
+  useEffect(() => {
+    if (!isLoggedIn) return;
+    if (getApps().length === 0) return;
+
+    let cancelled = false;
+    let unsubscribeTokenRefresh: (() => void) | undefined;
+
+    try {
+      const messaging = getMessaging();
+
+      (async () => {
+        try {
+          const authStatus = await requestPermission(messaging);
+          const enabled = authStatus === AuthorizationStatus.AUTHORIZED || authStatus === AuthorizationStatus.PROVISIONAL;
+          if (!enabled || cancelled) return;
+
+          const token = await getToken(messaging);
+          if (token && !cancelled) {
+            await registerDeviceToken(token);
+          }
+        } catch {
+          // Firebase not configured yet — non-fatal, app still works without push.
+        }
+      })();
+
+      unsubscribeTokenRefresh = onTokenRefresh(messaging, (token: string) => {
+        registerDeviceToken(token).catch(() => {});
+      });
+    } catch {
+      // Firebase not initialized — silently no-op.
+    }
+
+    return () => {
+      cancelled = true;
+      unsubscribeTokenRefresh?.();
+    };
+  }, [isLoggedIn]);
+}

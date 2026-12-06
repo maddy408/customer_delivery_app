@@ -1,0 +1,372 @@
+import React, { useCallback, useMemo, useState } from 'react';
+import {
+  FlatList,
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  useWindowDimensions,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import * as catalogApi from '../api/catalog';
+import { getApiErrorMessage } from '../api/client';
+import { useAuth } from '../store/AuthContext';
+import { useCart } from '../store/CartContext';
+import { useWishlist } from '../store/WishlistContext';
+import { getOrCreateSessionId } from '../utils/storage';
+import { AppButton, ErrorBanner, LoadingView, QuantityStepper, StarRating } from '../components/common';
+import { colors } from '../config/theme';
+import { calcDiscountPercent, formatCurrency, formatDateTime, resolveImageUrl, variantLabel } from '../utils/formatters';
+import type { RootStackParamList } from '../navigation/types';
+import type { ProductDetail, ProductVariant } from '../types/product';
+
+type Nav = NativeStackNavigationProp<RootStackParamList, 'ProductDetail'>;
+type DetailRoute = RouteProp<RootStackParamList, 'ProductDetail'>;
+
+export function ProductDetailScreen() {
+  const navigation = useNavigation<Nav>();
+  const { params } = useRoute<DetailRoute>();
+  const { width } = useWindowDimensions();
+  const { isLoggedIn, customer } = useAuth();
+  const { addItem } = useCart();
+  const { isWishlisted, toggle } = useWishlist();
+
+  const [product, setProduct] = useState<ProductDetail | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [activeVariantId, setActiveVariantId] = useState<number | null>(null);
+  const [quantity, setQuantity] = useState(1);
+  const [addingToCart, setAddingToCart] = useState(false);
+  const [addError, setAddError] = useState<string | null>(null);
+  const [policyExpanded, setPolicyExpanded] = useState(false);
+
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState('');
+  const [reviewSubmitting, setReviewSubmitting] = useState(false);
+  const [reviewError, setReviewError] = useState<string | null>(null);
+  const [reviewSuccess, setReviewSuccess] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await catalogApi.fetchProductDetail(params.id);
+      setProduct(data);
+      setActiveVariantId(data.variants.find(v => v.is_default)?.id ?? data.variants[0]?.id ?? null);
+      const sessionId = await getOrCreateSessionId();
+      catalogApi.logProductView(data.id, sessionId);
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Could not load this product.'));
+    } finally {
+      setLoading(false);
+    }
+  }, [params.id]);
+
+  useFocusEffect(
+    useCallback(() => {
+      load();
+      setQuantity(1);
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [params.id]),
+  );
+
+  const activeVariant: ProductVariant | undefined = useMemo(
+    () => product?.variants.find(v => v.id === activeVariantId),
+    [product, activeVariantId],
+  );
+
+  async function handleAddToCart() {
+    if (!activeVariant || !product) return;
+    setAddError(null);
+    setAddingToCart(true);
+    try {
+      await addItem(activeVariant.id, product.id, quantity);
+    } catch (err) {
+      setAddError(getApiErrorMessage(err, 'Could not add to cart.'));
+    } finally {
+      setAddingToCart(false);
+    }
+  }
+
+  async function handleSubmitReview() {
+    if (!product) return;
+    if (!isLoggedIn) {
+      navigation.navigate('Login');
+      return;
+    }
+    if (!reviewComment.trim()) {
+      setReviewError('Please write a short review.');
+      return;
+    }
+    setReviewError(null);
+    setReviewSubmitting(true);
+    try {
+      await catalogApi.submitReview(product.id, {
+        rating: reviewRating,
+        comment: reviewComment.trim(),
+        customer_name: customer?.name ?? 'Customer',
+        customer_email: customer?.email ?? '',
+      });
+      setReviewSuccess(true);
+      setReviewComment('');
+      load();
+    } catch (err) {
+      setReviewError(getApiErrorMessage(err, 'Could not submit your review.'));
+    } finally {
+      setReviewSubmitting(false);
+    }
+  }
+
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.safe}>
+        <LoadingView />
+      </SafeAreaView>
+    );
+  }
+
+  if (!product) {
+    return (
+      <SafeAreaView style={styles.safe}>
+        <ErrorBanner message={error ?? 'Product not found.'} />
+      </SafeAreaView>
+    );
+  }
+
+  const retailPrice = Number(activeVariant?.retail_price ?? product.min_price ?? 0);
+  const mrp = Number(activeVariant?.mrp ?? product.mrp ?? retailPrice);
+  const discount = product.show_discount ? calcDiscountPercent(mrp, retailPrice) : 0;
+  const stock = Number(activeVariant?.available ?? 0);
+  const isOutOfStock = product.variants.length === 0 || stock <= 0;
+  const images = (activeVariant?.images.length ? activeVariant.images : product.images)
+    .map(img => resolveImageUrl(img.image_path))
+    .filter((u): u is string => Boolean(u));
+  const wishlisted = isWishlisted(product.id);
+
+  return (
+    <SafeAreaView style={styles.safe}>
+      <ScrollView>
+        <FlatList
+          data={images}
+          horizontal
+          pagingEnabled
+          showsHorizontalScrollIndicator={false}
+          keyExtractor={(uri, idx) => `${uri}-${idx}`}
+          renderItem={({ item }) => <Image source={{ uri: item }} style={{ width, height: width }} resizeMode="cover" />}
+          ListEmptyComponent={<View style={[{ width, height: width }, styles.imagePlaceholder]} />}
+        />
+
+        <View style={styles.content}>
+          <View style={styles.titleRow}>
+            <Text style={styles.name}>{product.name}</Text>
+            <Pressable onPress={() => toggle(product.id)} hitSlop={10}>
+              <Text style={styles.wishlistIcon}>{wishlisted ? '♥' : '♡'}</Text>
+            </Pressable>
+          </View>
+          {product.brand_name ? <Text style={styles.brand}>{product.brand_name}</Text> : null}
+
+          {product.review_count > 0 && (
+            <View style={styles.ratingRow}>
+              <StarRating rating={product.avg_rating ?? 0} />
+              <Text style={styles.ratingText}>
+                {product.avg_rating?.toFixed(1)} ({product.review_count} reviews)
+              </Text>
+            </View>
+          )}
+
+          <View style={styles.priceRow}>
+            <Text style={styles.price}>{formatCurrency(retailPrice)}</Text>
+            {mrp > retailPrice ? <Text style={styles.mrp}>{formatCurrency(mrp)}</Text> : null}
+            {discount > 0 ? <Text style={styles.discount}>{discount}% OFF</Text> : null}
+          </View>
+
+          {product.variants.length > 1 && (
+            <View style={styles.variantSection}>
+              <Text style={styles.sectionLabel}>Select Option</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                {product.variants.map(variant => (
+                  <Pressable
+                    key={variant.id}
+                    style={[styles.variantChip, activeVariantId === variant.id && styles.variantChipActive]}
+                    onPress={() => setActiveVariantId(variant.id)}
+                  >
+                    <Text style={[styles.variantChipText, activeVariantId === variant.id && styles.variantChipTextActive]}>
+                      {variantLabel(variant)}
+                    </Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
+            </View>
+          )}
+
+          <View style={styles.qtyRow}>
+            <Text style={styles.sectionLabel}>Quantity</Text>
+            <QuantityStepper value={quantity} onChange={setQuantity} max={Math.max(1, stock)} />
+          </View>
+
+          {addError ? <ErrorBanner message={addError} /> : null}
+
+          <AppButton
+            label={isOutOfStock ? 'Out of Stock' : 'Add to Cart'}
+            onPress={handleAddToCart}
+            disabled={isOutOfStock}
+            loading={addingToCart}
+            style={styles.addToCart}
+          />
+
+          {product.short_description ? (
+            <View style={styles.block}>
+              <Text style={styles.sectionLabel}>Description</Text>
+              <Text style={styles.description}>{product.short_description}</Text>
+            </View>
+          ) : null}
+
+          {product.bullet_points?.length > 0 && (
+            <View style={styles.block}>
+              {product.bullet_points.map((point, idx) => (
+                <Text key={idx} style={styles.bullet}>
+                  • {point}
+                </Text>
+              ))}
+            </View>
+          )}
+
+          <PolicySummary expanded={policyExpanded} onToggle={() => setPolicyExpanded(prev => !prev)} onReadFull={slug => navigation.navigate('Policy', { slug })} />
+
+          <View style={styles.block}>
+            <Text style={styles.sectionLabel}>Reviews ({product.reviews.length})</Text>
+            {product.reviews.length === 0 ? (
+              <Text style={styles.noReviews}>No reviews yet. Be the first to review this product.</Text>
+            ) : (
+              product.reviews.map(review => (
+                <View key={review.id} style={styles.reviewCard}>
+                  <View style={styles.reviewHeader}>
+                    <Text style={styles.reviewAuthor}>{review.customer_name}</Text>
+                    <StarRating rating={review.rating} size={12} />
+                  </View>
+                  {review.title ? <Text style={styles.reviewTitle}>{review.title}</Text> : null}
+                  <Text style={styles.reviewComment}>{review.comment}</Text>
+                  <Text style={styles.reviewDate}>{formatDateTime(review.created_at)}</Text>
+                </View>
+              ))
+            )}
+
+            <View style={styles.reviewForm}>
+              <Text style={styles.sectionLabel}>Write a Review</Text>
+              {reviewError ? <ErrorBanner message={reviewError} /> : null}
+              {reviewSuccess ? <Text style={styles.reviewSuccessText}>Thanks for your review!</Text> : null}
+              <View style={styles.ratingPicker}>
+                {[1, 2, 3, 4, 5].map(n => (
+                  <Text key={n} onPress={() => setReviewRating(n)} style={styles.ratingStar}>
+                    {n <= reviewRating ? '★' : '☆'}
+                  </Text>
+                ))}
+              </View>
+              <TextInput
+                style={styles.reviewInput}
+                placeholder={isLoggedIn ? 'Share your experience…' : 'Log in to write a review'}
+                placeholderTextColor={colors.textMuted}
+                value={reviewComment}
+                onChangeText={setReviewComment}
+                editable={isLoggedIn}
+                multiline
+              />
+              <AppButton
+                label={isLoggedIn ? 'Submit Review' : 'Log In to Review'}
+                variant="outline"
+                onPress={handleSubmitReview}
+                loading={reviewSubmitting}
+              />
+            </View>
+          </View>
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+function PolicySummary({
+  expanded,
+  onToggle,
+  onReadFull,
+}: {
+  expanded: boolean;
+  onToggle: () => void;
+  onReadFull: (slug: string) => void;
+}) {
+  return (
+    <View style={styles.policyBox}>
+      <Text style={styles.policyTitle}>Return & Refund Policy</Text>
+      <Text style={styles.policyText} numberOfLines={expanded ? undefined : 2}>
+        Items can be returned within the eligible window if unused and in original packaging. Refunds are processed
+        to the original payment method after inspection.
+      </Text>
+      <Text style={styles.policyReadMore} onPress={onToggle}>
+        {expanded ? 'Show less' : 'Read more'}
+      </Text>
+      {expanded && (
+        <View style={styles.policyLinks}>
+          <Text style={styles.policyLink} onPress={() => onReadFull('return-policy')}>
+            Full Return Policy
+          </Text>
+          <Text style={styles.policyLink} onPress={() => onReadFull('refund-policy')}>
+            Full Refund Policy
+          </Text>
+          <Text style={styles.policyLink} onPress={() => onReadFull('privacy-policy')}>
+            Privacy Policy
+          </Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: colors.background },
+  imagePlaceholder: { backgroundColor: '#e2e8f0' },
+  content: { padding: 16 },
+  titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
+  name: { flex: 1, fontSize: 19, fontWeight: '800', color: colors.text },
+  wishlistIcon: { fontSize: 24, color: colors.primary, marginLeft: 10 },
+  brand: { fontSize: 13, color: colors.textMuted, marginTop: 4 },
+  ratingRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
+  ratingText: { fontSize: 12, color: colors.textMuted },
+  priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: 10, marginTop: 12 },
+  price: { fontSize: 24, fontWeight: '800', color: colors.text },
+  mrp: { fontSize: 15, color: colors.textMuted, textDecorationLine: 'line-through' },
+  discount: { fontSize: 13, fontWeight: '700', color: colors.success },
+  variantSection: { marginTop: 18 },
+  sectionLabel: { fontSize: 13, fontWeight: '700', color: colors.text, marginBottom: 8 },
+  variantChip: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 10, borderWidth: 1, borderColor: colors.border, marginRight: 8, backgroundColor: colors.surface },
+  variantChipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  variantChipText: { fontSize: 13, fontWeight: '600', color: colors.text },
+  variantChipTextActive: { color: '#fff' },
+  qtyRow: { marginTop: 18 },
+  addToCart: { marginTop: 18 },
+  block: { marginTop: 24 },
+  description: { fontSize: 13, color: colors.textMuted, lineHeight: 20 },
+  bullet: { fontSize: 13, color: colors.textMuted, marginBottom: 4 },
+  policyBox: { marginTop: 24, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: 14 },
+  policyTitle: { fontSize: 13, fontWeight: '700', color: colors.text, marginBottom: 6 },
+  policyText: { fontSize: 12, color: colors.textMuted, lineHeight: 18 },
+  policyReadMore: { fontSize: 12, fontWeight: '700', color: colors.primary, marginTop: 6 },
+  policyLinks: { marginTop: 10, gap: 6 },
+  policyLink: { fontSize: 12, color: colors.primary, textDecorationLine: 'underline' },
+  noReviews: { fontSize: 13, color: colors.textMuted },
+  reviewCard: { borderBottomWidth: 1, borderBottomColor: colors.border, paddingVertical: 12 },
+  reviewHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  reviewAuthor: { fontSize: 13, fontWeight: '700', color: colors.text },
+  reviewTitle: { fontSize: 13, fontWeight: '600', color: colors.text, marginTop: 4 },
+  reviewComment: { fontSize: 13, color: colors.textMuted, marginTop: 4 },
+  reviewDate: { fontSize: 11, color: colors.textMuted, marginTop: 4 },
+  reviewForm: { marginTop: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: 14 },
+  reviewSuccessText: { fontSize: 12, color: colors.success, fontWeight: '700', marginBottom: 8 },
+  ratingPicker: { flexDirection: 'row', gap: 6, marginBottom: 10 },
+  ratingStar: { fontSize: 22, color: '#f59e0b' },
+  reviewInput: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: 12, fontSize: 13, color: colors.text, minHeight: 70, textAlignVertical: 'top', marginBottom: 10 },
+});
