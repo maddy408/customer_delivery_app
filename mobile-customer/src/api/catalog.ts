@@ -1,5 +1,5 @@
 import { api } from './client';
-import type { Banner, Category, Coupon, HomeSection, ProductDetail, ProductListResponse, SortOption, Subcategory } from '../types/product';
+import type { Banner, Category, Coupon, HomeSection, ProductDetail, ProductListResponse, ProductSummary, SortOption, Subcategory } from '../types/product';
 
 export interface ProductQueryParams {
   page?: number;
@@ -7,6 +7,7 @@ export interface ProductQueryParams {
   section?: string;
   offer_id?: number;
   category_id?: number;
+  category_slug?: string;
   subcategory_id?: number;
   brand_id?: string;
   sort?: SortOption;
@@ -39,6 +40,13 @@ export async function logProductView(productId: number, sessionId: string): Prom
 export async function fetchRecentlyViewed(ids: number[], limit = 10): Promise<ProductDetail[] | { items: unknown[] }> {
   const res = await api.get('/products/recently-viewed', { params: { ids: ids.join(','), limit } });
   return res.data;
+}
+
+export async function fetchRecentlyViewedBySession(sessionId?: string, limit = 12): Promise<ProductSummary[]> {
+  const res = await api.get<{ items?: ProductSummary[]; data?: ProductSummary[] }>('/products/recently-viewed', {
+    params: { limit, ...(sessionId ? { session_id: sessionId } : {}) },
+  });
+  return res.data.items ?? res.data.data ?? [];
 }
 
 export async function submitReview(

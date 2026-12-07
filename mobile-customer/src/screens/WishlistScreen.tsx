@@ -3,6 +3,7 @@ import { FlatList, Image, Pressable, RefreshControl, SafeAreaView, StyleSheet, T
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import * as wishlistApi from '../api/wishlist';
+import { resolveImageUrl } from '../api/client';
 import { useWishlist } from '../store/WishlistContext';
 import { EmptyState, LoadingView } from '../components/common';
 import { colors } from '../config/theme';
@@ -60,7 +61,7 @@ export function WishlistScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} colors={[colors.primary]} />}
         renderItem={({ item }) => (
           <Pressable style={styles.card} onPress={() => navigation.navigate('ProductDetail', { id: item.product_id })}>
-            {item.primary_image ? <Image source={{ uri: item.primary_image }} style={styles.image} /> : <View style={[styles.image, styles.imagePlaceholder]} />}
+            {item.primary_image ? <Image source={{ uri: resolveImageUrl(item.primary_image) }} style={styles.image} /> : <View style={[styles.image, styles.imagePlaceholder]} />}
             <View style={styles.info}>
               <Text style={styles.name} numberOfLines={2}>
                 {item.name}

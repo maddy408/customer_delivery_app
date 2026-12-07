@@ -47,6 +47,16 @@ api.interceptors.response.use(
   },
 );
 
+/** Resolves relative upload paths against the API origin, matching storefront's resolveImageUrl. */
+export function resolveImageUrl(path?: string | null): string {
+  if (!path) return '';
+  if (path.startsWith('http://') || path.startsWith('https://') || path.startsWith('data:')) {
+    return path;
+  }
+  const origin = env.API_BASE_URL.replace(/\/api\/?$/, '');
+  return `${origin}/${path.replace(/^\//, '')}`;
+}
+
 /** Parses this backend's error shape ({error: "message"}) into a plain string, with a sane fallback. */
 export function getApiErrorMessage(err: unknown, fallback = 'Something went wrong. Please try again.'): string {
   if (axios.isAxiosError(err)) {

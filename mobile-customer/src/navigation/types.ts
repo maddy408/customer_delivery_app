@@ -2,7 +2,17 @@ import type { NavigatorScreenParams } from '@react-navigation/native';
 
 export type MainTabParamList = {
   Home: undefined;
-  Shop: { categoryId?: number; subcategoryId?: number; search?: string; section?: string; wishlist?: boolean } | undefined;
+  Shop:
+    | {
+        categoryId?: number;
+        categorySlug?: string;
+        subcategoryId?: number;
+        brandId?: string;
+        search?: string;
+        section?: string;
+        wishlist?: boolean;
+      }
+    | undefined;
   Orders: undefined;
   Profile: undefined;
 };
