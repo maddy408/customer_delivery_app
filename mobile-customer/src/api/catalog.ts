@@ -62,6 +62,13 @@ export async function markReviewHelpful(reviewId: number): Promise<{ helpful_cou
   return res.data;
 }
 
+export async function notifyStockAlert(
+  productId: number,
+  input: { variant_id?: number | null; email?: string; phone?: string },
+): Promise<void> {
+  await api.post(`/products/${productId}/notify-stock`, input);
+}
+
 export async function fetchCategories(): Promise<Category[]> {
   const res = await api.get<{ categories: Category[] }>('/categories');
   return res.data.categories;

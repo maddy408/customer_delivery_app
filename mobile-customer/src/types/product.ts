@@ -165,4 +165,4 @@ export interface Coupon {
   max_discount_amount?: string | number | null;
 }
 
-export type SortOption = 'newest' | 'price_asc' | 'price_desc' | 'discount' | 'name_asc';
+export type SortOption = 'newest' | 'best_sellers' | 'price_asc' | 'price_desc' | 'discount' | 'name_asc';

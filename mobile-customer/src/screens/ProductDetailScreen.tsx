@@ -55,6 +55,10 @@ export function ProductDetailScreen() {
   const [pincodeChecking, setPincodeChecking] = useState(false);
   const [pincodeResult, setPincodeResult] = useState<{ serviceable?: boolean; message?: string; estimated_days?: number; delivery_charge?: number } | null>(null);
   const [helpfulIds, setHelpfulIds] = useState<Record<number, number>>({});
+  const [notifyContact, setNotifyContact] = useState('');
+  const [notifySubmitting, setNotifySubmitting] = useState(false);
+  const [notifyDone, setNotifyDone] = useState(false);
+  const [notifyErr, setNotifyErr] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -107,6 +111,32 @@ export function ProductDetailScreen() {
       setHelpfulIds(prev => ({ ...prev, [reviewId]: res.helpful_count }));
     } catch {
       // ignore
+    }
+  }
+
+  async function handleNotifyStock() {
+    if (!product) return;
+    const trimmed = notifyContact.trim();
+    const isEmail = trimmed.includes('@');
+    const email = isEmail ? trimmed : customer?.email ?? undefined;
+    const phone = !isEmail && trimmed ? trimmed : customer?.phone ?? undefined;
+    if (!email && !phone) {
+      setNotifyErr('Enter your phone number or email to get notified.');
+      return;
+    }
+    setNotifyErr(null);
+    setNotifySubmitting(true);
+    try {
+      await catalogApi.notifyStockAlert(product.id, {
+        variant_id: activeVariant?.id ?? undefined,
+        email,
+        phone,
+      });
+      setNotifyDone(true);
+    } catch (err) {
+      setNotifyErr(getApiErrorMessage(err, 'Could not set stock alert right now.'));
+    } finally {
+      setNotifySubmitting(false);
     }
   }
 
@@ -246,6 +276,35 @@ export function ProductDetailScreen() {
             loading={addingToCart}
             style={styles.addToCart}
           />
+
+          {isOutOfStock ? (
+            <View style={styles.notifyBox}>
+              <Text style={styles.sectionLabel}>Notify Me When Back in Stock</Text>
+              {notifyDone ? (
+                <Text style={styles.notifyOk}>You're subscribed! We'll notify you as soon as this item is restocked.</Text>
+              ) : (
+                <>
+                  {!customer?.email && !customer?.phone ? (
+                    <TextInput
+                      style={styles.pincodeInput}
+                      placeholder="Phone number or email"
+                      placeholderTextColor={colors.textMuted}
+                      value={notifyContact}
+                      onChangeText={setNotifyContact}
+                    />
+                  ) : null}
+                  {notifyErr ? <ErrorBanner message={notifyErr} /> : null}
+                  <AppButton
+                    label="Notify Me"
+                    variant="outline"
+                    loading={notifySubmitting}
+                    onPress={handleNotifyStock}
+                    style={{ marginTop: 8 }}
+                  />
+                </>
+              )}
+            </View>
+          ) : null}
 
           <View style={styles.pincodeBox}>
             <Text style={styles.sectionLabel}>Check Delivery Availability</Text>
@@ -456,4 +515,6 @@ const styles = StyleSheet.create({
   specVal: { fontSize: 12, fontWeight: '700', color: colors.text, flex: 1, textAlign: 'right' },
   reviewFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 6 },
   helpfulBtn: { fontSize: 11, fontWeight: '700', color: colors.primary },
+  notifyBox: { marginTop: 14, backgroundColor: colors.primaryTint, borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: 14 },
+  notifyOk: { fontSize: 12, fontWeight: '700', color: colors.success },
 });

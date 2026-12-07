@@ -7,7 +7,7 @@ import { AppButton, ErrorBanner, LoadingView } from '../components/common';
 import { colors, getStatusColor } from '../config/theme';
 import { formatCurrency, formatDateTime, formatStatusLabel } from '../utils/formatters';
 import type { RootStackParamList } from '../navigation/types';
-import type { OrderDetail, OrderItem } from '../types/order';
+import type { OrderDetail, OrderItemLine } from '../types/order';
 
 type DetailRoute = RouteProp<RootStackParamList, 'OrderDetail'>;
 
@@ -43,7 +43,7 @@ export function OrderDetailScreen() {
   const [cancelError, setCancelError] = useState<string | null>(null);
 
   const [returnModalVisible, setReturnModalVisible] = useState(false);
-  const [returnTargetItem, setReturnTargetItem] = useState<(OrderItem & { remaining_qty?: number }) | null>(null);
+  const [returnTargetItem, setReturnTargetItem] = useState<(OrderItemLine & { remaining_qty?: number }) | null>(null);
   const [returnReason, setReturnReason] = useState('');
   const [returnDescription, setReturnDescription] = useState('');
   const [returnQty, setReturnQty] = useState(1);
@@ -105,7 +105,7 @@ export function OrderDetailScreen() {
     }
   }
 
-  function openReturnModal(item: OrderItem, remainingQty?: number) {
+  function openReturnModal(item: OrderItemLine, remainingQty?: number) {
     setReturnTargetItem({ ...item, remaining_qty: remainingQty });
     setReturnReason('');
     setReturnDescription('');

@@ -3,7 +3,7 @@ import { Pressable, SafeAreaView, ScrollView, Share, StyleSheet, Text, TextInput
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useAuth } from '../store/AuthContext';
-import { deleteAddress, fetchAddresses, fetchMe, updateProfile } from '../api/auth';
+import { applyReferralCode, deleteAddress, fetchAddresses, fetchMe, updateProfile } from '../api/auth';
 import { getApiErrorMessage } from '../api/client';
 import { AppButton, ErrorBanner, LoadingView } from '../components/common';
 import { colors } from '../config/theme';
@@ -24,6 +24,10 @@ export function ProfileScreen() {
   const [email, setEmail] = useState(customer?.email ?? '');
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
+
+  const [referralInput, setReferralInput] = useState('');
+  const [applyingReferral, setApplyingReferral] = useState(false);
+  const [referralMsg, setReferralMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const loadAddresses = useCallback(async () => {
     setLoadingAddresses(true);
@@ -72,6 +76,28 @@ export function ProfileScreen() {
     await Share.share({
       message: `Shop with Adams — use my referral code ${referral.referral_code} to get a discount on your first order!`,
     });
+  }
+
+  async function handleApplyReferral() {
+    const code = referralInput.trim().toUpperCase();
+    if (!code) {
+      setReferralMsg({ ok: false, text: 'Please enter a referral code.' });
+      return;
+    }
+    setApplyingReferral(true);
+    setReferralMsg(null);
+    try {
+      const res = await applyReferralCode(code);
+      setReferralMsg({
+        ok: true,
+        text: `Referral applied! You get ${res.referred_discount_percent ?? 10}% off your first order.`,
+      });
+      setReferralInput('');
+    } catch (err) {
+      setReferralMsg({ ok: false, text: getApiErrorMessage(err, 'Could not apply referral code.') });
+    } finally {
+      setApplyingReferral(false);
+    }
   }
 
   if (!isLoggedIn) {
@@ -127,6 +153,20 @@ export function ProfileScreen() {
             <Text style={styles.infoText}>Share your referral code with friends and both of you get a discount.</Text>
           )}
           <AppButton label="Share Referral" variant="outline" onPress={handleShareReferral} disabled={!referral} style={{ marginTop: 10 }} />
+          <View style={styles.referralApplyRow}>
+            <TextInput
+              style={styles.referralApplyInput}
+              placeholder="Have a friend's referral code?"
+              placeholderTextColor={colors.textMuted}
+              value={referralInput}
+              onChangeText={setReferralInput}
+              autoCapitalize="characters"
+            />
+            <AppButton label="Apply" loading={applyingReferral} onPress={handleApplyReferral} style={styles.referralApplyBtn} />
+          </View>
+          {referralMsg ? (
+            <Text style={[styles.referralStatus, referralMsg.ok ? styles.referralOk : styles.referralErr]}>{referralMsg.text}</Text>
+          ) : null}
         </View>
 
         <View style={styles.card}>
@@ -199,6 +239,12 @@ const styles = StyleSheet.create({
   editLink: { fontSize: 12, fontWeight: '700', color: colors.primary },
   infoText: { fontSize: 13, color: colors.textMuted },
   referralCode: { fontSize: 18, fontWeight: '800', color: colors.primary, letterSpacing: 1, marginBottom: 4 },
+  referralApplyRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  referralApplyInput: { flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 12, fontSize: 13, color: colors.text, backgroundColor: colors.primarySubtle },
+  referralApplyBtn: { paddingHorizontal: 16 },
+  referralStatus: { marginTop: 8, fontSize: 12, fontWeight: '600' },
+  referralOk: { color: colors.success },
+  referralErr: { color: colors.danger },
   input: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 13, color: colors.text, marginBottom: 10 },
   addressRow: { flexDirection: 'row', paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.border },
   addressName: { fontSize: 13, fontWeight: '700', color: colors.text },

@@ -296,7 +296,7 @@ export function HomeScreen() {
         <ProductRail
           title="Bestsellers"
           products={bestRailProducts}
-          onViewAll={() => navigation.navigate('Main', { screen: 'Shop', params: { sort: undefined, section: 'best_sellers' } })}
+          onViewAll={() => navigation.navigate('Main', { screen: 'Shop', params: { section: 'best_sellers' } })}
           onPressProduct={id => navigation.navigate('ProductDetail', { id })}
         />
 
