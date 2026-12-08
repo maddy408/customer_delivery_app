@@ -31,16 +31,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     (async () => {
-      const token = await authStorage.getToken();
-      if (token) {
-        try {
-          const { customer: me } = await authApi.fetchMe();
-          setCustomer(me);
-        } catch {
-          await authStorage.clear();
+      try {
+        const token = await authStorage.getToken();
+        if (token) {
+          try {
+            const { customer: me } = await authApi.fetchMe();
+            setCustomer(me);
+          } catch {
+            await authStorage.clear().catch(() => {});
+          }
         }
+      } catch {
+        // Ignore storage read errors and fall back to guest mode.
+      } finally {
+        setIsLoading(false);
       }
-      setIsLoading(false);
     })();
   }, []);
 

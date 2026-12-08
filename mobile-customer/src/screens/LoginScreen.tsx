@@ -89,21 +89,29 @@ export function LoginScreen() {
   }
 
   async function handleSendOtp() {
-    if (!PHONE_REGEX.test(phone)) {
-      setError('Enter a valid 10-digit mobile number.');
+    const cleanPhone = phone.replace(/\D/g, '').slice(0, 10);
+    if (!PHONE_REGEX.test(cleanPhone)) {
+      setError('Enter a valid 10-digit Indian mobile number.');
       return;
     }
+    setPhone(cleanPhone);
     setError(null);
     setSubmitting(true);
     try {
-      const res = await sendOtp(phone, 'LOGIN');
+      const res = await sendOtp(cleanPhone, 'LOGIN');
       setOtpSent(true);
+      if (res.debug_otp) {
+        setOtp(res.debug_otp);
+      }
       setCooldown(res.cooldown_seconds ?? 60);
       if (timerRef.current) clearInterval(timerRef.current);
       timerRef.current = setInterval(() => {
         setCooldown(prev => {
           if (prev <= 1) {
-            if (timerRef.current) clearInterval(timerRef.current);
+            if (timerRef.current) {
+              clearInterval(timerRef.current);
+              timerRef.current = null;
+            }
             return 0;
           }
           return prev - 1;
@@ -117,6 +125,7 @@ export function LoginScreen() {
   }
 
   async function handleVerifyAndLogin() {
+    const cleanPhone = phone.replace(/\D/g, '').slice(0, 10);
     if (otp.trim().length !== 6) {
       setError('Enter the 6-digit OTP.');
       return;
@@ -124,7 +133,7 @@ export function LoginScreen() {
     setError(null);
     setSubmitting(true);
     try {
-      await loginWithOtp(phone, otp.trim());
+      await loginWithOtp(cleanPhone, otp.trim());
       goBackAfterLogin();
     } catch (err) {
       setError(getApiErrorMessage(err, 'Invalid or expired OTP.'));
@@ -135,14 +144,23 @@ export function LoginScreen() {
 
   async function handleGoogleLogin() {
     setError(null);
+    if (!env.GOOGLE_WEB_CLIENT_ID) {
+      setError('Google Sign-In is not configured (missing Google Web Client ID).');
+      return;
+    }
     setGoogleSubmitting(true);
     try {
-      GoogleSignin.configure({ webClientId: env.GOOGLE_WEB_CLIENT_ID, offlineAccess: false });
-      await GoogleSignin.hasPlayServices();
+      GoogleSignin.configure({
+        webClientId: env.GOOGLE_WEB_CLIENT_ID,
+        offlineAccess: false,
+      });
+      await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
       const result = await GoogleSignin.signIn();
-      const idToken =
-        (result as { idToken?: string; data?: { idToken?: string } }).idToken ??
-        (result as { data?: { idToken?: string } }).data?.idToken;
+      const typedResult = result as { type?: string; idToken?: string; data?: { idToken?: string } | null };
+      if (typedResult.type === 'cancelled') {
+        return;
+      }
+      const idToken = typedResult.idToken ?? typedResult.data?.idToken;
       if (!idToken) throw new Error('Google sign-in did not return an id token.');
       await loginWithGoogle(idToken);
       goBackAfterLogin();

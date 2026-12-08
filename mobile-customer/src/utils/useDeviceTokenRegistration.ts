@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { getApps } from '@react-native-firebase/app';
 import { AuthorizationStatus, getMessaging, getToken, onTokenRefresh, requestPermission } from '@react-native-firebase/messaging';
 import { registerDeviceToken } from '../api/deviceToken';
 import { useAuth } from '../store/AuthContext';
@@ -15,32 +16,39 @@ export function useDeviceTokenRegistration() {
 
   useEffect(() => {
     if (!isLoggedIn) return;
+    if (getApps().length === 0) return;
 
     let cancelled = false;
-    const messaging = getMessaging();
+    let unsubscribeTokenRefresh: (() => void) | undefined;
 
-    (async () => {
-      try {
-        const authStatus = await requestPermission(messaging);
-        const enabled = authStatus === AuthorizationStatus.AUTHORIZED || authStatus === AuthorizationStatus.PROVISIONAL;
-        if (!enabled || cancelled) return;
+    try {
+      const messaging = getMessaging();
 
-        const token = await getToken(messaging);
-        if (token && !cancelled) {
-          await registerDeviceToken(token);
+      (async () => {
+        try {
+          const authStatus = await requestPermission(messaging);
+          const enabled = authStatus === AuthorizationStatus.AUTHORIZED || authStatus === AuthorizationStatus.PROVISIONAL;
+          if (!enabled || cancelled) return;
+
+          const token = await getToken(messaging);
+          if (token && !cancelled) {
+            await registerDeviceToken(token);
+          }
+        } catch {
+          // Firebase not configured yet (no google-services.json) — non-fatal, app still works without push.
         }
-      } catch {
-        // Firebase not configured yet (no google-services.json) — non-fatal, app still works without push.
-      }
-    })();
+      })();
 
-    const unsubscribeTokenRefresh = onTokenRefresh(messaging, (token: string) => {
-      registerDeviceToken(token).catch(() => {});
-    });
+      unsubscribeTokenRefresh = onTokenRefresh(messaging, (token: string) => {
+        registerDeviceToken(token).catch(() => {});
+      });
+    } catch {
+      // Non-fatal: missing default Firebase app must never crash on login or reopen.
+    }
 
     return () => {
       cancelled = true;
-      unsubscribeTokenRefresh();
+      unsubscribeTokenRefresh?.();
     };
   }, [isLoggedIn]);
 }

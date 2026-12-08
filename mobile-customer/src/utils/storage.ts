@@ -22,7 +22,7 @@ export const authStorage = {
     await AsyncStorage.setItem(KEYS.USER, json);
   },
   async clear(): Promise<void> {
-    await AsyncStorage.removeMany([KEYS.TOKEN, KEYS.USER]);
+    await Promise.all([AsyncStorage.removeItem(KEYS.TOKEN), AsyncStorage.removeItem(KEYS.USER)]);
   },
 };
 
