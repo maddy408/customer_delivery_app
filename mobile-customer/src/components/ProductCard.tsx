@@ -28,10 +28,12 @@ export function ProductCard({
   product,
   onPress,
   style,
+  containerStyle,
 }: {
   product: ProductSummary;
   onPress: () => void;
   style?: ViewStyle;
+  containerStyle?: ViewStyle;
 }) {
   const { isWishlisted, toggle } = useWishlist();
   const { cart, addItem, updateQuantity, removeItem } = useCart();
@@ -100,7 +102,7 @@ export function ProductCard({
 
   return (
     <>
-      <ScalePressable scaleTo={0.97} style={[styles.card, style]} onPress={onPress}>
+      <ScalePressable scaleTo={0.97} containerStyle={containerStyle} style={[styles.card, style]} onPress={onPress}>
         <View style={styles.imageWrap}>
           {imageUri ? (
             <Image source={{ uri: imageUri }} style={[styles.image, outOfStock && styles.imageDim]} resizeMode="contain" />
@@ -189,7 +191,7 @@ export function ProductCard({
 
 const styles = StyleSheet.create({
   card: {
-    flexBasis: '48.5%',
+    width: '100%',
     backgroundColor: colors.surface,
     borderRadius: 10,
     marginBottom: 12,

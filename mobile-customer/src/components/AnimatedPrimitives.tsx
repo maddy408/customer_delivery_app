@@ -40,6 +40,7 @@ export function FadeSlideIn({
 /** Pressable with tactile spring scale feedback. */
 export function ScalePressable({
   scaleTo = 0.96,
+  containerStyle,
   style,
   children,
   onPressIn,
@@ -47,6 +48,7 @@ export function ScalePressable({
   ...rest
 }: PressableProps & {
   scaleTo?: number;
+  containerStyle?: StyleProp<ViewStyle>;
   style?: StyleProp<ViewStyle>;
   children: React.ReactNode;
 }) {
@@ -73,7 +75,7 @@ export function ScalePressable({
   };
 
   return (
-    <Animated.View style={{ transform: [{ scale }] }}>
+    <Animated.View style={[containerStyle, { transform: [{ scale }] }]}>
       <Pressable style={style} onPressIn={handlePressIn} onPressOut={handlePressOut} {...rest}>
         {children}
       </Pressable>

@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
-import { Modal, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fetchPincodeServiceability } from '../api/catalog';
+import { getApiErrorMessage } from '../api/client';
 import { AppButton, ErrorBanner } from './common';
 import { colors } from '../config/theme';
 
@@ -12,10 +14,31 @@ import { colors } from '../config/theme';
  * build doesn't include — so here the shopper just types their pincode
  * directly, and we hit the same `/delivery/check-pincode` backend endpoint.
  */
-export function PincodeCheckModal({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+export interface PincodeResult {
+  serviceable: boolean;
+  pincode?: string;
+  location?: string;
+  area?: string;
+  district?: string;
+  state?: string;
+  message: string;
+  estimated_delivery?: string;
+  delivery_charge?: string;
+}
+
+export function PincodeCheckModal({
+  visible,
+  onClose,
+  onSelectLocation,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  onSelectLocation?: (res: PincodeResult) => void;
+}) {
+  const insets = useSafeAreaInsets();
   const [pincode, setPincode] = useState('');
   const [checking, setChecking] = useState(false);
-  const [result, setResult] = useState<{ serviceable: boolean; message: string; estimated_delivery?: string } | null>(null);
+  const [result, setResult] = useState<PincodeResult | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function handleCheck() {
@@ -26,19 +49,25 @@ export function PincodeCheckModal({ visible, onClose }: { visible: boolean; onCl
     setError(null);
     setChecking(true);
     try {
-      const res = await fetchPincodeServiceability(pincode);
+      const res: PincodeResult = await fetchPincodeServiceability(pincode);
       setResult(res);
-    } catch {
-      setError('Could not check this pincode right now.');
+      if (res?.serviceable && onSelectLocation) {
+        onSelectLocation({ ...res, pincode });
+      }
+    } catch (err: unknown) {
+      const apiMsg =
+        (err as { response?: { data?: { message?: string; error?: string } } })?.response?.data?.message ??
+        getApiErrorMessage(err, 'Could not check this pincode right now.');
+      setError(apiMsg);
     } finally {
       setChecking(false);
     }
   }
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <View style={styles.backdrop}>
-        <View style={styles.sheet}>
+    <Modal visible={visible} animationType="slide" transparent statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
+      <KeyboardAvoidingView behavior="padding" style={styles.backdrop}>
+        <View style={[styles.sheet, { paddingBottom: Math.max(24, insets.bottom + 16) }]}>
           <Text style={styles.title}>Check Delivery Availability</Text>
           <Text style={styles.subtitle}>Enter your pincode to see delivery time and COD availability.</Text>
 
@@ -65,7 +94,7 @@ export function PincodeCheckModal({ visible, onClose }: { visible: boolean; onCl
             <AppButton label="Check" onPress={handleCheck} loading={checking} style={styles.actionBtn} />
           </View>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

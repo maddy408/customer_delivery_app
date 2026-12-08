@@ -1,5 +1,6 @@
 import React from 'react';
 import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { resolveImageUrl } from '../api/client';
 import { colors } from '../config/theme';
 import { useCart } from '../store/CartContext';
@@ -14,6 +15,7 @@ interface PackPickerModalProps {
 }
 
 export function PackPickerModal({ visible, product, packs, onClose }: PackPickerModalProps) {
+  const insets = useSafeAreaInsets();
   const { cart, addItem, updateQuantity, removeItem } = useCart();
   const img = resolveImageUrl(product.primary_image);
 
@@ -34,9 +36,9 @@ export function PackPickerModal({ visible, product, packs, onClose }: PackPicker
   }
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="slide" navigationBarTranslucent onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose}>
-        <Pressable style={styles.sheet} onPress={() => {}}>
+        <Pressable style={[styles.sheet, { paddingBottom: Math.max(16, insets.bottom + 12) }]} onPress={() => {}}>
           <View style={styles.header}>
             {img ? <Image source={{ uri: img }} style={styles.thumb} resizeMode="contain" /> : null}
             <Text style={styles.title} numberOfLines={2}>

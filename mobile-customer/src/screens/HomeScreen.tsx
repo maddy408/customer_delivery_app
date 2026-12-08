@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Image, Pressable, RefreshControl, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import Icon from 'react-native-vector-icons/Feather';
 import * as catalogApi from '../api/catalog';
 import { resolveImageUrl } from '../api/client';
 import { fetchUnreadCount } from '../api/notifications';
@@ -11,7 +13,8 @@ import { ProductCard } from '../components/ProductCard';
 import { FadeSlideIn, PulseBadge, ScalePressable } from '../components/AnimatedPrimitives';
 import { LoadingView } from '../components/common';
 import { HomeHero } from '../components/HomeHero';
-import { PincodeCheckModal } from '../components/PincodeCheckModal';
+import { Footer, type StoreSettings } from '../components/Footer';
+import { PincodeCheckModal, type PincodeResult } from '../components/PincodeCheckModal';
 import { PopupBannerModal } from '../components/PopupBannerModal';
 import { PromotionalShowcaseCards } from '../components/PromotionalShowcaseCards';
 import { colors } from '../config/theme';
@@ -57,6 +60,7 @@ export function HomeScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [storeName, setStoreName] = useState('Shop with Adams');
+  const [storeSettings, setStoreSettings] = useState<StoreSettings | null>(null);
   const [freeAbove, setFreeAbove] = useState(0);
   const [banners, setBanners] = useState<Banner[]>([]);
   const [showcaseCards, setShowcaseCards] = useState<Banner[]>([]);
@@ -68,6 +72,7 @@ export function HomeScreen() {
   const [recent, setRecent] = useState<ProductSummary[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [pincodeModalVisible, setPincodeModalVisible] = useState(false);
+  const [deliveryLocation, setDeliveryLocation] = useState<PincodeResult | null>(null);
   const hasLoadedOnce = useRef(false);
 
   const load = useCallback(async (mode: 'initial' | 'refresh' | 'silent' = 'initial') => {
@@ -101,6 +106,7 @@ export function HomeScreen() {
         catalogApi.fetchRecentlyViewedBySession(sessionId, 12).catch(() => [] as ProductSummary[]),
       ]);
 
+      if (storeRes) setStoreSettings(storeRes);
       if (storeRes?.store_name) setStoreName(String(storeRes.store_name));
       if (deliveryRes?.free_delivery_threshold != null) setFreeAbove(Number(deliveryRes.free_delivery_threshold) || 0);
       setCategories(cats);
@@ -176,7 +182,7 @@ export function HomeScreen() {
   const bestRailProducts = bestSellers.length > 0 ? bestSellers : products.slice(0, 12);
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <ScrollView
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load('refresh')} colors={[colors.primary]} />}
       >
@@ -192,10 +198,10 @@ export function HomeScreen() {
             </View>
             <View style={styles.headerIcons}>
               <Pressable style={styles.iconBtn} onPress={() => navigation.navigate('Wishlist')}>
-                <Text style={styles.icon}>♡</Text>
+                <Icon name="heart" size={18} color={colors.text} />
               </Pressable>
               <Pressable style={styles.iconBtn} onPress={() => navigation.navigate('Notifications')}>
-                <Text style={styles.icon}>🔔</Text>
+                <Icon name="bell" size={18} color={colors.text} />
                 {unreadCount > 0 ? (
                   <PulseBadge style={styles.unreadDot}>
                     <Text style={styles.unreadDotText}>{unreadCount > 9 ? '9+' : unreadCount}</Text>
@@ -203,7 +209,7 @@ export function HomeScreen() {
                 ) : null}
               </Pressable>
               <Pressable style={styles.iconBtn} onPress={() => navigation.navigate('Cart')}>
-                <Text style={styles.icon}>🛒</Text>
+                <Icon name="shopping-cart" size={18} color={colors.text} />
                 {cart.item_count > 0 ? (
                   <PulseBadge style={styles.unreadDot}>
                     <Text style={styles.unreadDotText}>{cart.item_count > 9 ? '9+' : cart.item_count}</Text>
@@ -214,12 +220,18 @@ export function HomeScreen() {
           </View>
 
           <Pressable style={styles.searchBar} onPress={() => navigation.navigate('Main', { screen: 'Shop' })}>
-            <Text style={styles.searchIcon}>🔍</Text>
+            <Icon name="search" size={16} color={colors.textMuted} />
             <Text style={styles.searchPlaceholder}>Search by Keyword or Product Name</Text>
           </Pressable>
 
           <Pressable style={styles.deliveryBanner} onPress={() => setPincodeModalVisible(true)}>
-            <Text style={styles.deliveryBannerText}>📍 Add delivery location to check availability ▾</Text>
+            <Icon name="map-pin" size={13} color={colors.primaryDark} />
+            <Text style={styles.deliveryBannerText} numberOfLines={1}>
+              {deliveryLocation?.serviceable
+                ? `Delivering to ${deliveryLocation.location || deliveryLocation.area || deliveryLocation.pincode} (${deliveryLocation.pincode})`
+                : 'Add delivery location to check availability'}
+            </Text>
+            <Icon name="chevron-down" size={14} color={colors.primaryDark} />
           </Pressable>
         </View>
 
@@ -339,10 +351,14 @@ export function HomeScreen() {
           />
         ) : null}
 
-        <View style={styles.bottomSpacer} />
+        <Footer storeSettings={storeSettings} categories={categories} />
       </ScrollView>
 
-      <PincodeCheckModal visible={pincodeModalVisible} onClose={() => setPincodeModalVisible(false)} />
+      <PincodeCheckModal
+        visible={pincodeModalVisible}
+        onClose={() => setPincodeModalVisible(false)}
+        onSelectLocation={setDeliveryLocation}
+      />
       <PopupBannerModal banner={popupBanner} />
     </SafeAreaView>
   );
@@ -439,8 +455,11 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     borderRadius: 8,
     backgroundColor: colors.primaryTint,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
-  deliveryBannerText: { fontSize: 12, fontWeight: '600', color: colors.primaryDark },
+  deliveryBannerText: { fontSize: 12, fontWeight: '600', color: colors.primaryDark, flex: 1 },
   promoCardsWrap: { marginTop: 14 },
   promoCardsRow: { paddingHorizontal: 16, gap: 12 },
   promoCard: {

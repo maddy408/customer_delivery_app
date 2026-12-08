@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from 'react';
-import { Linking, Modal, Pressable, RefreshControl, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Linking, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useRoute, type RouteProp } from '@react-navigation/native';
 import * as ordersApi from '../api/orders';
 import { getApiErrorMessage } from '../api/client';
@@ -28,6 +29,7 @@ const RETURN_REASONS = [
 const RETURN_CONDITIONS = ['Unopened / Sealed', 'Opened but unused', 'Damaged / Defective'];
 
 export function OrderDetailScreen() {
+  const insets = useSafeAreaInsets();
   const { params } = useRoute<DetailRoute>();
   const [order, setOrder] = useState<OrderDetail | null>(null);
   const [delivery, setDelivery] = useState<Awaited<ReturnType<typeof ordersApi.fetchOrderDelivery>>>(null);
@@ -334,9 +336,9 @@ export function OrderDetailScreen() {
         {canCancel && <AppButton label="Cancel Order" variant="danger" onPress={() => setCancelModalVisible(true)} style={styles.cancelBtn} />}
       </ScrollView>
 
-      <Modal visible={cancelModalVisible} animationType="slide" transparent onRequestClose={() => setCancelModalVisible(false)}>
-        <View style={styles.modalBackdrop}>
-          <View style={styles.modalSheet}>
+      <Modal visible={cancelModalVisible} animationType="slide" transparent statusBarTranslucent navigationBarTranslucent onRequestClose={() => setCancelModalVisible(false)}>
+        <KeyboardAvoidingView behavior="padding" style={styles.modalBackdrop}>
+          <View style={[styles.modalSheet, { paddingBottom: Math.max(24, insets.bottom + 16) }]}>
             <Text style={styles.modalTitle}>Cancel Order</Text>
             {cancelError ? <ErrorBanner message={cancelError} /> : null}
             <TextInput
@@ -352,12 +354,12 @@ export function OrderDetailScreen() {
               <AppButton label="Confirm Cancel" variant="danger" loading={cancelSubmitting} onPress={handleCancel} style={styles.modalBtn} />
             </View>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
-      <Modal visible={returnModalVisible} animationType="slide" transparent onRequestClose={() => setReturnModalVisible(false)}>
-        <View style={styles.modalBackdrop}>
-          <ScrollView style={styles.returnModalScroll} contentContainerStyle={styles.modalSheet}>
+      <Modal visible={returnModalVisible} animationType="slide" transparent statusBarTranslucent navigationBarTranslucent onRequestClose={() => setReturnModalVisible(false)}>
+        <KeyboardAvoidingView behavior="padding" style={styles.modalBackdrop}>
+          <ScrollView style={styles.returnModalScroll} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.modalSheet, { paddingBottom: Math.max(24, insets.bottom + 16) }]}>
             <Text style={styles.modalTitle}>Request Return</Text>
             {returnTargetItem ? (
               <Text style={styles.meta}>{returnTargetItem.product_name_snapshot}</Text>
@@ -457,7 +459,7 @@ export function OrderDetailScreen() {
               <AppButton label="Submit Return" loading={returnSubmitting} onPress={handleSubmitReturn} style={styles.modalBtn} />
             </View>
           </ScrollView>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </SafeAreaView>
   );

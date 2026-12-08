@@ -1,5 +1,7 @@
 import React, { useCallback, useState } from 'react';
-import { Pressable, SafeAreaView, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import Icon from 'react-native-vector-icons/Feather';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useAuth } from '../store/AuthContext';
@@ -123,6 +125,29 @@ export function ProfileScreen() {
           <Text style={styles.phone}>{customer?.phone}</Text>
         </View>
 
+        <View style={styles.quickGrid}>
+          <Pressable style={styles.quickCard} onPress={() => navigation.navigate('Main', { screen: 'Orders' })}>
+            <Icon name="package" size={20} color={colors.primary} />
+            <Text style={styles.quickTitle}>My Orders</Text>
+            <Text style={styles.quickSub}>Track & manage</Text>
+          </Pressable>
+          <Pressable style={styles.quickCard} onPress={() => navigation.navigate('Wishlist')}>
+            <Icon name="heart" size={20} color={colors.primary} />
+            <Text style={styles.quickTitle}>Wishlist</Text>
+            <Text style={styles.quickSub}>Saved items</Text>
+          </Pressable>
+          <Pressable style={styles.quickCard} onPress={() => navigation.navigate('Notifications')}>
+            <Icon name="bell" size={20} color={colors.primary} />
+            <Text style={styles.quickTitle}>Notifications</Text>
+            <Text style={styles.quickSub}>Order updates</Text>
+          </Pressable>
+          <Pressable style={styles.quickCard} onPress={() => navigation.navigate('AddressForm', {})}>
+            <Icon name="map-pin" size={20} color={colors.primary} />
+            <Text style={styles.quickTitle}>Addresses</Text>
+            <Text style={styles.quickSub}>{addresses.length} saved</Text>
+          </Pressable>
+        </View>
+
         <View style={styles.card}>
           <View style={styles.cardHeader}>
             <Text style={styles.sectionTitle}>Profile</Text>
@@ -140,6 +165,29 @@ export function ProfileScreen() {
           ) : (
             <Text style={styles.infoText}>{customer?.email ?? 'No email on file'}</Text>
           )}
+        </View>
+
+        <View style={styles.quickGrid}>
+          <Pressable style={styles.quickCard} onPress={() => navigation.navigate('Main', { screen: 'Orders' })}>
+            <Icon name="package" size={20} color={colors.primary} />
+            <Text style={styles.quickTitle}>My Orders</Text>
+            <Text style={styles.quickSub}>Track & manage</Text>
+          </Pressable>
+          <Pressable style={styles.quickCard} onPress={() => navigation.navigate('Wishlist')}>
+            <Icon name="heart" size={20} color={colors.primary} />
+            <Text style={styles.quickTitle}>Wishlist</Text>
+            <Text style={styles.quickSub}>Saved items</Text>
+          </Pressable>
+          <Pressable style={styles.quickCard} onPress={() => navigation.navigate('Notifications')}>
+            <Icon name="bell" size={20} color={colors.primary} />
+            <Text style={styles.quickTitle}>Notifications</Text>
+            <Text style={styles.quickSub}>Order updates</Text>
+          </Pressable>
+          <Pressable style={styles.quickCard} onPress={() => navigation.navigate('AddressForm', {})}>
+            <Icon name="map-pin" size={20} color={colors.primary} />
+            <Text style={styles.quickTitle}>Addresses</Text>
+            <Text style={styles.quickSub}>{addresses.length} saved</Text>
+          </Pressable>
         </View>
 
         <View style={styles.card}>
@@ -167,6 +215,29 @@ export function ProfileScreen() {
           {referralMsg ? (
             <Text style={[styles.referralStatus, referralMsg.ok ? styles.referralOk : styles.referralErr]}>{referralMsg.text}</Text>
           ) : null}
+        </View>
+
+        <View style={styles.quickGrid}>
+          <Pressable style={styles.quickCard} onPress={() => navigation.navigate('Main', { screen: 'Orders' })}>
+            <Icon name="package" size={20} color={colors.primary} />
+            <Text style={styles.quickTitle}>My Orders</Text>
+            <Text style={styles.quickSub}>Track & manage</Text>
+          </Pressable>
+          <Pressable style={styles.quickCard} onPress={() => navigation.navigate('Wishlist')}>
+            <Icon name="heart" size={20} color={colors.primary} />
+            <Text style={styles.quickTitle}>Wishlist</Text>
+            <Text style={styles.quickSub}>Saved items</Text>
+          </Pressable>
+          <Pressable style={styles.quickCard} onPress={() => navigation.navigate('Notifications')}>
+            <Icon name="bell" size={20} color={colors.primary} />
+            <Text style={styles.quickTitle}>Notifications</Text>
+            <Text style={styles.quickSub}>Order updates</Text>
+          </Pressable>
+          <Pressable style={styles.quickCard} onPress={() => navigation.navigate('AddressForm', {})}>
+            <Icon name="map-pin" size={20} color={colors.primary} />
+            <Text style={styles.quickTitle}>Addresses</Text>
+            <Text style={styles.quickSub}>{addresses.length} saved</Text>
+          </Pressable>
         </View>
 
         <View style={styles.card}>
@@ -202,6 +273,29 @@ export function ProfileScreen() {
               </View>
             ))
           )}
+        </View>
+
+        <View style={styles.quickGrid}>
+          <Pressable style={styles.quickCard} onPress={() => navigation.navigate('Main', { screen: 'Orders' })}>
+            <Icon name="package" size={20} color={colors.primary} />
+            <Text style={styles.quickTitle}>My Orders</Text>
+            <Text style={styles.quickSub}>Track & manage</Text>
+          </Pressable>
+          <Pressable style={styles.quickCard} onPress={() => navigation.navigate('Wishlist')}>
+            <Icon name="heart" size={20} color={colors.primary} />
+            <Text style={styles.quickTitle}>Wishlist</Text>
+            <Text style={styles.quickSub}>Saved items</Text>
+          </Pressable>
+          <Pressable style={styles.quickCard} onPress={() => navigation.navigate('Notifications')}>
+            <Icon name="bell" size={20} color={colors.primary} />
+            <Text style={styles.quickTitle}>Notifications</Text>
+            <Text style={styles.quickSub}>Order updates</Text>
+          </Pressable>
+          <Pressable style={styles.quickCard} onPress={() => navigation.navigate('AddressForm', {})}>
+            <Icon name="map-pin" size={20} color={colors.primary} />
+            <Text style={styles.quickTitle}>Addresses</Text>
+            <Text style={styles.quickSub}>{addresses.length} saved</Text>
+          </Pressable>
         </View>
 
         <View style={styles.card}>
@@ -254,4 +348,16 @@ const styles = StyleSheet.create({
   deleteLink: { color: colors.danger },
   linkRow: { fontSize: 13, color: colors.text, paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.border },
   logoutBtn: { marginTop: 4 },
+  quickGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 10, marginBottom: 14 },
+  quickCard: {
+    width: '48.5%',
+    backgroundColor: colors.surface,
+    borderRadius: 14,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
+    gap: 4,
+  },
+  quickTitle: { fontSize: 13.5, fontWeight: '800', color: colors.text, marginTop: 4 },
+  quickSub: { fontSize: 11.5, color: colors.textMuted },
 });

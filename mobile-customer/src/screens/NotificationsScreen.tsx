@@ -1,9 +1,12 @@
 import React, { useCallback, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, SafeAreaView, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import * as notificationsApi from '../api/notifications';
-import { EmptyState, LoadingView } from '../components/common';
+import { useAuth } from '../store/AuthContext';
+import { EmptyState, ErrorBanner, LoadingView } from '../components/common';
+import { getApiErrorMessage } from '../api/client';
 import { colors } from '../config/theme';
 import { formatDateTime } from '../utils/formatters';
 import type { RootStackParamList } from '../navigation/types';
@@ -13,15 +16,20 @@ type Nav = NativeStackNavigationProp<RootStackParamList, 'Notifications'>;
 
 export function NotificationsScreen() {
   const navigation = useNavigation<Nav>();
+  const { isLoggedIn } = useAuth();
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async (isRefresh = false) => {
     isRefresh ? setRefreshing(true) : setLoading(true);
+    setError(null);
     try {
       const res = await notificationsApi.fetchNotifications();
       setItems(res.items);
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Could not load notifications.'));
     } finally {
       setRefreshing(false);
       setLoading(false);
@@ -30,9 +38,10 @@ export function NotificationsScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      load();
+      if (isLoggedIn) load();
+      else setLoading(false);
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []),
+    }, [isLoggedIn]),
   );
 
   async function handlePress(item: NotificationItem) {
@@ -50,6 +59,17 @@ export function NotificationsScreen() {
     await notificationsApi.markAllNotificationsRead().catch(() => {});
   }
 
+  if (!isLoggedIn) {
+    return (
+      <SafeAreaView style={styles.safe}>
+        <EmptyState title="Log in to see notifications" subtitle="Order updates and alerts will appear here." />
+        <Pressable style={styles.loginBtn} onPress={() => navigation.navigate('Login', { redirectTo: 'Notifications' })}>
+          <Text style={styles.loginBtnText}>Log In</Text>
+        </Pressable>
+      </SafeAreaView>
+    );
+  }
+
   if (loading) {
     return (
       <SafeAreaView style={styles.safe}>
@@ -60,6 +80,7 @@ export function NotificationsScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
+      {error ? <ErrorBanner message={error} /> : null}
       {items.some(n => !n.is_read) && (
         <Text style={styles.markAllRead} onPress={handleMarkAllRead}>
           Mark all as read
@@ -98,4 +119,6 @@ const styles = StyleSheet.create({
   unreadDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary, marginLeft: 8 },
   cardBody: { fontSize: 12, color: colors.textMuted, marginTop: 4 },
   cardDate: { fontSize: 11, color: colors.textMuted, marginTop: 6 },
+  loginBtn: { marginHorizontal: 24, marginBottom: 40, backgroundColor: colors.primary, borderRadius: 10, paddingVertical: 14, alignItems: 'center' },
+  loginBtnText: { color: '#fff', fontSize: 15, fontWeight: '700' },
 });

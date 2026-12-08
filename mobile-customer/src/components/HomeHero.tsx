@@ -90,7 +90,7 @@ export function HomeHero({
             const theme = resolveHeroSlideStyle(item);
             const imgUri = resolveImageUrl(item.image_mobile_path || item.image_desktop_path || item.image_path);
             const dest = resolveBannerDestination(item);
-            const ctaLabel = item.cta_text || (dest ? 'Shop Now' : '');
+            const ctaLabel = (item.cta_text || (dest ? 'Shop Now' : '')).replace(/\s*→\s*$/, '');
 
             return (
               <Pressable

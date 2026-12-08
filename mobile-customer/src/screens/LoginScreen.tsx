@@ -2,13 +2,13 @@ import React, { useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { GoogleSignin, statusCodes } from '@react-native-google-signin/google-signin';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -40,7 +40,7 @@ export function LoginScreen() {
 
   function goBackAfterLogin() {
     if (params?.redirectTo) {
-      navigation.navigate(params.redirectTo as never);
+      (navigation as unknown as { replace: (name: string) => void }).replace(params.redirectTo);
     } else if (navigation.canGoBack()) {
       navigation.goBack();
     } else {
@@ -105,11 +105,14 @@ export function LoginScreen() {
       await loginWithGoogle(idToken);
       goBackAfterLogin();
     } catch (err: unknown) {
-      const code = (err as { code?: string })?.code;
+      const code = (err as { code?: string | number })?.code;
       if (code === statusCodes.SIGN_IN_CANCELLED) {
         // user cancelled — no error banner needed
       } else {
-        setError(getApiErrorMessage(err, 'Google sign-in failed. Please try again.'));
+        const nativeMsg = err instanceof Error ? err.message : '';
+        const apiMsg = getApiErrorMessage(err, '');
+        const detail = apiMsg || (nativeMsg ? `${nativeMsg}${code ? ` (code: ${code})` : ''}` : 'Google sign-in failed. Please try again.');
+        setError(detail);
       }
     } finally {
       setGoogleSubmitting(false);
