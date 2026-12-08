@@ -269,7 +269,7 @@ export function HomeScreen() {
                         <Text style={styles.promoCardBtnText}>Shop now</Text>
                       </View>
                     </View>
-                    {pic ? <Image source={{ uri: resolveImageUrl(pic) }} style={styles.promoCardImg} resizeMode="contain" /> : null}
+                    {pic ? <Image source={{ uri: resolveImageUrl(pic) }} style={styles.promoCardImg} resizeMode="cover" /> : null}
                   </ScalePressable>
                 );
               })}
@@ -293,7 +293,7 @@ export function HomeScreen() {
                     onPress={() => navigation.navigate('Main', { screen: 'Shop', params: { categoryId: category.id } })}
                   >
                     <View style={styles.categoryImageWrap}>
-                      {imgUri ? <Image source={{ uri: imgUri }} style={styles.categoryImage} resizeMode="contain" /> : null}
+                      {imgUri ? <Image source={{ uri: imgUri }} style={styles.categoryImage} resizeMode="cover" /> : null}
                     </View>
                     <Text style={styles.categoryName} numberOfLines={2}>
                       {category.name}

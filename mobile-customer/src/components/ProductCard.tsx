@@ -38,6 +38,7 @@ export function ProductCard({
   const { isWishlisted, toggle } = useWishlist();
   const { cart, addItem, updateQuantity, removeItem } = useCart();
   const [picking, setPicking] = useState(false);
+  const [imgError, setImgError] = useState(false);
   const heartScale = useRef(new Animated.Value(1)).current;
 
   const wishlisted = isWishlisted(product.id);
@@ -104,11 +105,21 @@ export function ProductCard({
     <>
       <ScalePressable scaleTo={0.97} containerStyle={containerStyle} style={[styles.card, style]} onPress={onPress}>
         <View style={styles.imageWrap}>
-          {imageUri ? (
-            <Image source={{ uri: imageUri }} style={[styles.image, outOfStock && styles.imageDim]} resizeMode="contain" />
+          {imageUri && !imgError ? (
+            <Image
+              source={{ uri: imageUri }}
+              style={[styles.image, outOfStock && styles.imageDim]}
+              resizeMode="cover"
+              onError={() => setImgError(true)}
+            />
           ) : (
             <View style={[styles.image, styles.imagePlaceholder]} />
           )}
+          {discount > 0 ? (
+            <View style={styles.discountBadge}>
+              <Text style={styles.discountBadgeText}>{discount}% OFF</Text>
+            </View>
+          ) : null}
           <Pressable style={styles.wishlistBtn} onPress={handleToggleWishlist} hitSlop={8}>
             <Animated.Text style={[styles.wishlistIcon, wishlisted && styles.wishlistIconActive, { transform: [{ scale: heartScale }] }]}>
               {wishlisted ? '♥' : '♡'}
@@ -201,12 +212,22 @@ const styles = StyleSheet.create({
   },
   imageWrap: {
     aspectRatio: 1,
-    backgroundColor: '#FAFAFB',
-    padding: 8,
+    backgroundColor: '#F6F4FA',
+    overflow: 'hidden',
   },
   image: { width: '100%', height: '100%' },
   imageDim: { opacity: 0.45 },
   imagePlaceholder: { backgroundColor: colors.primarySubtle },
+  discountBadge: {
+    position: 'absolute',
+    top: 8,
+    left: 8,
+    backgroundColor: '#E74724',
+    borderRadius: 6,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+  },
+  discountBadgeText: { color: '#FFFFFF', fontSize: 10, fontWeight: '800', letterSpacing: 0.2 },
   wishlistBtn: {
     position: 'absolute',
     top: 8,
