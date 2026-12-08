@@ -3,7 +3,6 @@ import {
   FlatList,
   Image,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
@@ -11,10 +10,11 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import * as catalogApi from '../api/catalog';
-import { getApiErrorMessage } from '../api/client';
+import { getApiErrorMessage, resolveImageUrl } from '../api/client';
 import { useAuth } from '../store/AuthContext';
 import { useCart } from '../store/CartContext';
 import { useWishlist } from '../store/WishlistContext';
@@ -51,6 +51,15 @@ export function ProductDetailScreen() {
   const [reviewError, setReviewError] = useState<string | null>(null);
   const [reviewSuccess, setReviewSuccess] = useState(false);
 
+  const [pincode, setPincode] = useState('');
+  const [pincodeChecking, setPincodeChecking] = useState(false);
+  const [pincodeResult, setPincodeResult] = useState<{ serviceable?: boolean; message?: string; estimated_days?: number; delivery_charge?: number } | null>(null);
+  const [helpfulIds, setHelpfulIds] = useState<Record<number, number>>({});
+  const [notifyContact, setNotifyContact] = useState('');
+  const [notifySubmitting, setNotifySubmitting] = useState(false);
+  const [notifyDone, setNotifyDone] = useState(false);
+  const [notifyErr, setNotifyErr] = useState<string | null>(null);
+
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -79,6 +88,57 @@ export function ProductDetailScreen() {
     () => product?.variants.find(v => v.id === activeVariantId),
     [product, activeVariantId],
   );
+
+  async function handleCheckPincode() {
+    if (!product || !/^\d{6}$/.test(pincode.trim())) {
+      setPincodeResult({ serviceable: false, message: 'Enter a valid 6-digit pincode.' });
+      return;
+    }
+    setPincodeChecking(true);
+    try {
+      const res = await catalogApi.fetchPincodeServiceability(pincode.trim(), product.id);
+      setPincodeResult(res);
+    } catch (err) {
+      setPincodeResult({ serviceable: false, message: getApiErrorMessage(err, 'Could not check pincode.') });
+    } finally {
+      setPincodeChecking(false);
+    }
+  }
+
+  async function handleHelpful(reviewId: number) {
+    try {
+      const res = await catalogApi.markReviewHelpful(reviewId);
+      setHelpfulIds(prev => ({ ...prev, [reviewId]: res.helpful_count }));
+    } catch {
+      // ignore
+    }
+  }
+
+  async function handleNotifyStock() {
+    if (!product) return;
+    const trimmed = notifyContact.trim();
+    const isEmail = trimmed.includes('@');
+    const email = isEmail ? trimmed : customer?.email ?? undefined;
+    const phone = !isEmail && trimmed ? trimmed : customer?.phone ?? undefined;
+    if (!email && !phone) {
+      setNotifyErr('Enter your phone number or email to get notified.');
+      return;
+    }
+    setNotifyErr(null);
+    setNotifySubmitting(true);
+    try {
+      await catalogApi.notifyStockAlert(product.id, {
+        variant_id: activeVariant?.id ?? undefined,
+        email,
+        phone,
+      });
+      setNotifyDone(true);
+    } catch (err) {
+      setNotifyErr(getApiErrorMessage(err, 'Could not set stock alert right now.'));
+    } finally {
+      setNotifySubmitting(false);
+    }
+  }
 
   async function handleAddToCart() {
     if (!activeVariant || !product) return;
@@ -155,7 +215,7 @@ export function ProductDetailScreen() {
           pagingEnabled
           showsHorizontalScrollIndicator={false}
           keyExtractor={(uri, idx) => `${uri}-${idx}`}
-          renderItem={({ item }) => <Image source={{ uri: item }} style={{ width, height: width }} resizeMode="cover" />}
+          renderItem={({ item }) => <Image source={{ uri: resolveImageUrl(item) }} style={{ width, height: width }} resizeMode="cover" />}
           ListEmptyComponent={<View style={[{ width, height: width }, styles.imagePlaceholder]} />}
         />
 
@@ -217,6 +277,59 @@ export function ProductDetailScreen() {
             style={styles.addToCart}
           />
 
+          {isOutOfStock ? (
+            <View style={styles.notifyBox}>
+              <Text style={styles.sectionLabel}>Notify Me When Back in Stock</Text>
+              {notifyDone ? (
+                <Text style={styles.notifyOk}>You're subscribed! We'll notify you as soon as this item is restocked.</Text>
+              ) : (
+                <>
+                  {!customer?.email && !customer?.phone ? (
+                    <TextInput
+                      style={styles.pincodeInput}
+                      placeholder="Phone number or email"
+                      placeholderTextColor={colors.textMuted}
+                      value={notifyContact}
+                      onChangeText={setNotifyContact}
+                    />
+                  ) : null}
+                  {notifyErr ? <ErrorBanner message={notifyErr} /> : null}
+                  <AppButton
+                    label="Notify Me"
+                    variant="outline"
+                    loading={notifySubmitting}
+                    onPress={handleNotifyStock}
+                    style={{ marginTop: 8 }}
+                  />
+                </>
+              )}
+            </View>
+          ) : null}
+
+          <View style={styles.pincodeBox}>
+            <Text style={styles.sectionLabel}>Check Delivery Availability</Text>
+            <View style={styles.pincodeRow}>
+              <TextInput
+                style={styles.pincodeInput}
+                placeholder="Enter 6-digit pincode"
+                placeholderTextColor={colors.textMuted}
+                value={pincode}
+                onChangeText={setPincode}
+                keyboardType="number-pad"
+                maxLength={6}
+              />
+              <AppButton label="Check" variant="outline" loading={pincodeChecking} onPress={handleCheckPincode} style={styles.pincodeBtn} />
+            </View>
+            {pincodeResult ? (
+              <Text style={[styles.pincodeMsg, pincodeResult.serviceable ? styles.pincodeOk : styles.pincodeErr]}>
+                {pincodeResult.message ||
+                  (pincodeResult.serviceable
+                    ? `Deliverable${pincodeResult.estimated_days ? ` in ${pincodeResult.estimated_days} days` : ''}`
+                    : 'Not serviceable at this pincode')}
+              </Text>
+            ) : null}
+          </View>
+
           {product.short_description ? (
             <View style={styles.block}>
               <Text style={styles.sectionLabel}>Description</Text>
@@ -231,6 +344,20 @@ export function ProductDetailScreen() {
                   • {point}
                 </Text>
               ))}
+            </View>
+          )}
+
+          {product.specifications?.length > 0 && (
+            <View style={styles.block}>
+              <Text style={styles.sectionLabel}>Specifications</Text>
+              <View style={styles.specBox}>
+                {product.specifications.map((spec, idx) => (
+                  <View key={idx} style={[styles.specRow, idx < product.specifications.length - 1 && styles.specBorder]}>
+                    <Text style={styles.specName}>{spec.name}</Text>
+                    <Text style={styles.specVal}>{spec.value}</Text>
+                  </View>
+                ))}
+              </View>
             </View>
           )}
 
@@ -249,7 +376,14 @@ export function ProductDetailScreen() {
                   </View>
                   {review.title ? <Text style={styles.reviewTitle}>{review.title}</Text> : null}
                   <Text style={styles.reviewComment}>{review.comment}</Text>
-                  <Text style={styles.reviewDate}>{formatDateTime(review.created_at)}</Text>
+                  <View style={styles.reviewFooter}>
+                    <Text style={styles.reviewDate}>{formatDateTime(review.created_at)}</Text>
+                    <Pressable onPress={() => handleHelpful(review.id)}>
+                      <Text style={styles.helpfulBtn}>
+                        👍 Helpful ({helpfulIds[review.id] ?? review.helpful_count ?? 0})
+                      </Text>
+                    </Pressable>
+                  </View>
                 </View>
               ))
             )}
@@ -367,4 +501,20 @@ const styles = StyleSheet.create({
   ratingPicker: { flexDirection: 'row', gap: 6, marginBottom: 10 },
   ratingStar: { fontSize: 22, color: '#f59e0b' },
   reviewInput: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: 12, fontSize: 13, color: colors.text, minHeight: 70, textAlignVertical: 'top', marginBottom: 10 },
+  pincodeBox: { marginTop: 18, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: 14 },
+  pincodeRow: { flexDirection: 'row', gap: 10 },
+  pincodeInput: { flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 12, fontSize: 13, color: colors.text, backgroundColor: colors.primarySubtle },
+  pincodeBtn: { paddingHorizontal: 16 },
+  pincodeMsg: { marginTop: 8, fontSize: 12, fontWeight: '600' },
+  pincodeOk: { color: colors.success },
+  pincodeErr: { color: colors.danger },
+  specBox: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 12, overflow: 'hidden' },
+  specRow: { flexDirection: 'row', justifyContent: 'space-between', padding: 12, gap: 12 },
+  specBorder: { borderBottomWidth: 1, borderBottomColor: colors.border },
+  specName: { fontSize: 12, color: colors.textMuted, flex: 1 },
+  specVal: { fontSize: 12, fontWeight: '700', color: colors.text, flex: 1, textAlign: 'right' },
+  reviewFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 6 },
+  helpfulBtn: { fontSize: 11, fontWeight: '700', color: colors.primary },
+  notifyBox: { marginTop: 14, backgroundColor: colors.primaryTint, borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: 14 },
+  notifyOk: { fontSize: 12, fontWeight: '700', color: colors.success },
 });

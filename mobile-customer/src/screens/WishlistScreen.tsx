@@ -1,10 +1,13 @@
 import React, { useCallback, useState } from 'react';
-import { FlatList, Image, Pressable, RefreshControl, SafeAreaView, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Image, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import * as wishlistApi from '../api/wishlist';
+import { resolveImageUrl } from '../api/client';
 import { useWishlist } from '../store/WishlistContext';
-import { EmptyState, LoadingView } from '../components/common';
+import { EmptyState, ErrorBanner, LoadingView } from '../components/common';
+import { getApiErrorMessage } from '../api/client';
 import { colors } from '../config/theme';
 import { formatCurrency } from '../utils/formatters';
 import type { RootStackParamList } from '../navigation/types';
@@ -18,12 +21,16 @@ export function WishlistScreen() {
   const [items, setItems] = useState<WishlistItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async (isRefresh = false) => {
     isRefresh ? setRefreshing(true) : setLoading(true);
+    setError(null);
     try {
       const res = await wishlistApi.fetchWishlist();
       setItems(res.items);
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Could not load wishlist.'));
     } finally {
       setRefreshing(false);
       setLoading(false);
@@ -53,6 +60,7 @@ export function WishlistScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
+      {error ? <ErrorBanner message={error} /> : null}
       <FlatList
         data={items}
         keyExtractor={item => String(item.product_id)}
@@ -60,7 +68,7 @@ export function WishlistScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} colors={[colors.primary]} />}
         renderItem={({ item }) => (
           <Pressable style={styles.card} onPress={() => navigation.navigate('ProductDetail', { id: item.product_id })}>
-            {item.primary_image ? <Image source={{ uri: item.primary_image }} style={styles.image} /> : <View style={[styles.image, styles.imagePlaceholder]} />}
+            {item.primary_image ? <Image source={{ uri: resolveImageUrl(item.primary_image) }} style={styles.image} /> : <View style={[styles.image, styles.imagePlaceholder]} />}
             <View style={styles.info}>
               <Text style={styles.name} numberOfLines={2}>
                 {item.name}

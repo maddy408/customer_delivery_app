@@ -1,15 +1,20 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import Icon from 'react-native-vector-icons/Feather';
 import * as catalogApi from '../api/catalog';
+import { useCart } from '../store/CartContext';
 import { useWishlist } from '../store/WishlistContext';
 import { ProductCard } from '../components/ProductCard';
-import { EmptyState, LoadingView } from '../components/common';
+import { Footer, type StoreSettings } from '../components/Footer';
+import { EmptyState, ErrorBanner, LoadingView } from '../components/common';
+import { getApiErrorMessage } from '../api/client';
 import { colors } from '../config/theme';
 import { useDebouncedValue } from '../utils/useDebouncedValue';
 import type { RootStackParamList, MainTabParamList } from '../navigation/types';
-import type { ProductSummary, SortOption } from '../types/product';
+import type { Category, ProductSummary, SortOption } from '../types/product';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 type ShopRoute = RouteProp<MainTabParamList, 'Shop'>;
@@ -28,83 +33,154 @@ export function ShopScreen() {
   const navigation = useNavigation<Nav>();
   const { params } = useRoute<ShopRoute>();
   const { productIds: wishlistIds } = useWishlist();
+  const { cart } = useCart();
 
   const [search, setSearch] = useState(params?.search ?? '');
   const debouncedSearch = useDebouncedValue(search, 400);
   const [sort, setSort] = useState<SortOption>('newest');
+  const [inStockOnly, setInStockOnly] = useState(false);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [storeSettings, setStoreSettings] = useState<StoreSettings | null>(null);
 
   const [items, setItems] = useState<ProductSummary[]>([]);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    catalogApi.fetchCategories().then(setCategories).catch(() => {});
+    catalogApi.fetchStoreSettings().then(setStoreSettings).catch(() => {});
+  }, []);
 
   const load = useCallback(
     async (opts: { page: number; append: boolean }) => {
       opts.append ? setLoadingMore(true) : setLoading(true);
+      setError(null);
       try {
         const res = await catalogApi.fetchProducts({
           page: opts.page,
           limit: PAGE_SIZE,
           search: debouncedSearch || undefined,
           category_id: params?.categoryId,
+          category_slug: params?.categorySlug,
           subcategory_id: params?.subcategoryId,
+          brand_id: params?.brandId,
           section: params?.section,
+          in_stock: inStockOnly ? 1 : undefined,
           sort,
         });
         setItems(prev => (opts.append ? [...prev, ...res.items] : res.items));
         setTotal(res.total ?? res.pagination?.total ?? res.items.length);
         setPage(opts.page);
+      } catch (err) {
+        setError(getApiErrorMessage(err, 'Could not load products.'));
       } finally {
         setLoadingMore(false);
         setLoading(false);
       }
     },
-    [debouncedSearch, params?.categoryId, params?.subcategoryId, params?.section, sort],
+    [debouncedSearch, params?.categoryId, params?.categorySlug, params?.subcategoryId, params?.brandId, params?.section, inStockOnly, sort],
   );
 
   useEffect(() => {
     load({ page: 1, append: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedSearch, params?.categoryId, params?.subcategoryId, params?.section, sort]);
+  }, [debouncedSearch, params?.categoryId, params?.categorySlug, params?.subcategoryId, params?.brandId, params?.section, inStockOnly, sort]);
 
   useFocusEffect(
     useCallback(() => {
-      // no-op refresh hook kept for parity with other list screens; Shop reloads on filter change already
+      // Shop reloads on filter change already
     }, []),
   );
 
   const visibleItems = params?.wishlist ? items.filter(p => wishlistIds.includes(p.id)) : items;
   const hasMore = items.length < total;
+  const hasActiveFilter = Boolean(params?.categoryId || params?.categorySlug || params?.subcategoryId || params?.brandId || params?.section);
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <View style={styles.headerRow}>
-        <View style={styles.searchWrap}>
-          <TextInput
-            style={styles.search}
-            placeholder="Search products…"
-            placeholderTextColor={colors.textMuted}
-            value={search}
-            onChangeText={setSearch}
-          />
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+      <View style={styles.headerBlock}>
+        <View style={styles.headerRow}>
+          <View style={styles.searchWrap}>
+            <Icon name="search" size={16} color={colors.textMuted} />
+            <TextInput
+              style={styles.search}
+              placeholder="Search products…"
+              placeholderTextColor={colors.textMuted}
+              value={search}
+              onChangeText={setSearch}
+              returnKeyType="search"
+            />
+            {search.length > 0 ? (
+              <Pressable onPress={() => setSearch('')} hitSlop={8}>
+                <Icon name="x" size={15} color={colors.textMuted} />
+              </Pressable>
+            ) : null}
+          </View>
+          <Pressable style={styles.headerIconBtn} onPress={() => navigation.navigate('Wishlist')}>
+            <Icon name="heart" size={18} color={colors.text} />
+          </Pressable>
+          <Pressable style={styles.headerIconBtn} onPress={() => navigation.navigate('Cart')}>
+            <Icon name="shopping-cart" size={18} color={colors.text} />
+            {cart.item_count > 0 ? (
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>{cart.item_count > 9 ? '9+' : cart.item_count}</Text>
+              </View>
+            ) : null}
+          </Pressable>
         </View>
-        <Pressable style={styles.headerIconBtn} onPress={() => navigation.navigate('Wishlist')}>
-          <Text style={styles.headerIcon}>♡</Text>
-        </Pressable>
-        <Pressable style={styles.headerIconBtn} onPress={() => navigation.navigate('Cart')}>
-          <Text style={styles.headerIcon}>🛒</Text>
-        </Pressable>
+
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filterRow} contentContainerStyle={styles.filterContent}>
+          {hasActiveFilter ? (
+            <Pressable
+              onPress={() =>
+                navigation.setParams({ categoryId: undefined, categorySlug: undefined, subcategoryId: undefined, brandId: undefined, section: undefined })
+              }
+              style={[styles.chip, styles.clearChip]}
+            >
+              <Text style={styles.clearChipText}>✕ Clear filter</Text>
+            </Pressable>
+          ) : null}
+          {SORT_OPTIONS.map(opt => {
+            const active = sort === opt.value;
+            return (
+              <Pressable key={opt.value} onPress={() => setSort(opt.value)} style={[styles.chip, active && styles.chipActive]}>
+                <Text style={[styles.chipText, active && styles.chipTextActive]}>{opt.label}</Text>
+              </Pressable>
+            );
+          })}
+          <Pressable onPress={() => setInStockOnly(v => !v)} style={[styles.chip, inStockOnly && styles.chipActive]}>
+            <Text style={[styles.chipText, inStockOnly && styles.chipTextActive]}>In Stock</Text>
+          </Pressable>
+        </ScrollView>
+
+        {categories.length > 0 ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filterRow} contentContainerStyle={styles.filterContent}>
+            <Pressable
+              onPress={() => navigation.setParams({ categoryId: undefined, categorySlug: undefined })}
+              style={[styles.chip, !params?.categoryId && !params?.categorySlug && styles.chipActive]}
+            >
+              <Text style={[styles.chipText, !params?.categoryId && !params?.categorySlug && styles.chipTextActive]}>All Categories</Text>
+            </Pressable>
+            {categories.map(cat => {
+              const active = params?.categoryId === cat.id;
+              return (
+                <Pressable
+                  key={cat.id}
+                  onPress={() => navigation.setParams({ categoryId: cat.id, categorySlug: undefined })}
+                  style={[styles.chip, active && styles.chipActive]}
+                >
+                  <Text style={[styles.chipText, active && styles.chipTextActive]}>{cat.name}</Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        ) : null}
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.sortRow} contentContainerStyle={styles.sortContent}>
-        {SORT_OPTIONS.map(opt => (
-          <Text key={opt.value} onPress={() => setSort(opt.value)} style={[styles.sortChip, sort === opt.value && styles.sortChipActive]}>
-            {opt.label}
-          </Text>
-        ))}
-      </ScrollView>
-
+      {error ? <ErrorBanner message={error} /> : null}
       {loading ? (
         <LoadingView />
       ) : (
@@ -114,13 +190,25 @@ export function ShopScreen() {
           numColumns={2}
           columnWrapperStyle={styles.row}
           contentContainerStyle={visibleItems.length === 0 ? styles.emptyContainer : styles.listContent}
-          renderItem={({ item }) => <ProductCard product={item} onPress={() => navigation.navigate('ProductDetail', { id: item.id })} />}
+          renderItem={({ item }) => (
+            <ProductCard
+              product={item}
+              containerStyle={styles.gridCard}
+              onPress={() => navigation.navigate('ProductDetail', { id: item.id })}
+            />
+          )}
           onEndReachedThreshold={0.4}
           onEndReached={() => {
             if (hasMore && !loadingMore && !params?.wishlist) load({ page: page + 1, append: true });
           }}
           ListEmptyComponent={<EmptyState title="No products found" subtitle="Try a different search or filter." />}
-          ListFooterComponent={loadingMore ? <ActivityIndicator style={{ marginVertical: 16 }} color={colors.primary} /> : undefined}
+          ListFooterComponent={
+            loadingMore ? (
+              <ActivityIndicator style={styles.footerLoader} color={colors.primary} />
+            ) : (
+              <Footer storeSettings={storeSettings} categories={categories} />
+            )
+          }
         />
       )}
     </SafeAreaView>
@@ -129,16 +217,69 @@ export function ShopScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
-  headerRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8, gap: 8 },
-  searchWrap: { flex: 1 },
-  headerIconBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
-  headerIcon: { fontSize: 16 },
-  search: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, fontSize: 14, color: colors.text },
-  sortRow: { flexGrow: 0, marginBottom: 8 },
-  sortContent: { paddingHorizontal: 16, gap: 8 },
-  sortChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, color: colors.textMuted, fontSize: 12, fontWeight: '700', marginRight: 8, overflow: 'hidden' },
-  sortChipActive: { backgroundColor: colors.primary, borderColor: colors.primary, color: '#fff' },
-  row: { paddingHorizontal: 16, justifyContent: 'space-between' },
-  listContent: { paddingBottom: 24 },
-  emptyContainer: { flexGrow: 1 },
+  headerBlock: {
+    backgroundColor: colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    paddingBottom: 10,
+  },
+  headerRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingTop: 10, paddingBottom: 10, gap: 8 },
+  searchWrap: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: colors.primarySubtle,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    height: 42,
+  },
+  search: { flex: 1, fontSize: 14, color: colors.text, paddingVertical: 0 },
+  headerIconBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.primarySubtle,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badge: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+  },
+  badgeText: { color: '#fff', fontSize: 10, fontWeight: '800' },
+  filterRow: { flexGrow: 0, marginTop: 6 },
+  filterContent: { paddingHorizontal: 14, gap: 8, alignItems: 'center' },
+  chip: {
+    height: 34,
+    paddingHorizontal: 14,
+    borderRadius: 999,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipText: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
+  chipTextActive: { color: '#fff' },
+  clearChip: { backgroundColor: colors.primaryTint, borderColor: colors.primary },
+  clearChipText: { color: colors.primary, fontSize: 12, fontWeight: '700' },
+  listContent: { paddingHorizontal: 12, paddingTop: 12, paddingBottom: 24 },
+  emptyContainer: { flex: 1 },
+  row: { justifyContent: 'space-between' },
+  gridCard: { width: '48.5%' },
+  footerLoader: { marginVertical: 16 },
 });

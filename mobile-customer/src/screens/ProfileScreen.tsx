@@ -1,9 +1,11 @@
 import React, { useCallback, useState } from 'react';
-import { Pressable, SafeAreaView, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import Icon from 'react-native-vector-icons/Feather';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useAuth } from '../store/AuthContext';
-import { deleteAddress, fetchAddresses, fetchMe, updateProfile } from '../api/auth';
+import { applyReferralCode, deleteAddress, fetchAddresses, fetchMe, updateProfile } from '../api/auth';
 import { getApiErrorMessage } from '../api/client';
 import { AppButton, ErrorBanner, LoadingView } from '../components/common';
 import { colors } from '../config/theme';
@@ -24,6 +26,10 @@ export function ProfileScreen() {
   const [email, setEmail] = useState(customer?.email ?? '');
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
+
+  const [referralInput, setReferralInput] = useState('');
+  const [applyingReferral, setApplyingReferral] = useState(false);
+  const [referralMsg, setReferralMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const loadAddresses = useCallback(async () => {
     setLoadingAddresses(true);
@@ -74,6 +80,28 @@ export function ProfileScreen() {
     });
   }
 
+  async function handleApplyReferral() {
+    const code = referralInput.trim().toUpperCase();
+    if (!code) {
+      setReferralMsg({ ok: false, text: 'Please enter a referral code.' });
+      return;
+    }
+    setApplyingReferral(true);
+    setReferralMsg(null);
+    try {
+      const res = await applyReferralCode(code);
+      setReferralMsg({
+        ok: true,
+        text: `Referral applied! You get ${res.referred_discount_percent ?? 10}% off your first order.`,
+      });
+      setReferralInput('');
+    } catch (err) {
+      setReferralMsg({ ok: false, text: getApiErrorMessage(err, 'Could not apply referral code.') });
+    } finally {
+      setApplyingReferral(false);
+    }
+  }
+
   if (!isLoggedIn) {
     return (
       <SafeAreaView style={styles.safe}>
@@ -97,6 +125,29 @@ export function ProfileScreen() {
           <Text style={styles.phone}>{customer?.phone}</Text>
         </View>
 
+        <View style={styles.quickGrid}>
+          <Pressable style={styles.quickCard} onPress={() => navigation.navigate('Main', { screen: 'Orders' })}>
+            <Icon name="package" size={20} color={colors.primary} />
+            <Text style={styles.quickTitle}>My Orders</Text>
+            <Text style={styles.quickSub}>Track & manage</Text>
+          </Pressable>
+          <Pressable style={styles.quickCard} onPress={() => navigation.navigate('Wishlist')}>
+            <Icon name="heart" size={20} color={colors.primary} />
+            <Text style={styles.quickTitle}>Wishlist</Text>
+            <Text style={styles.quickSub}>Saved items</Text>
+          </Pressable>
+          <Pressable style={styles.quickCard} onPress={() => navigation.navigate('Notifications')}>
+            <Icon name="bell" size={20} color={colors.primary} />
+            <Text style={styles.quickTitle}>Notifications</Text>
+            <Text style={styles.quickSub}>Order updates</Text>
+          </Pressable>
+          <Pressable style={styles.quickCard} onPress={() => navigation.navigate('AddressForm', {})}>
+            <Icon name="map-pin" size={20} color={colors.primary} />
+            <Text style={styles.quickTitle}>Addresses</Text>
+            <Text style={styles.quickSub}>{addresses.length} saved</Text>
+          </Pressable>
+        </View>
+
         <View style={styles.card}>
           <View style={styles.cardHeader}>
             <Text style={styles.sectionTitle}>Profile</Text>
@@ -116,6 +167,29 @@ export function ProfileScreen() {
           )}
         </View>
 
+        <View style={styles.quickGrid}>
+          <Pressable style={styles.quickCard} onPress={() => navigation.navigate('Main', { screen: 'Orders' })}>
+            <Icon name="package" size={20} color={colors.primary} />
+            <Text style={styles.quickTitle}>My Orders</Text>
+            <Text style={styles.quickSub}>Track & manage</Text>
+          </Pressable>
+          <Pressable style={styles.quickCard} onPress={() => navigation.navigate('Wishlist')}>
+            <Icon name="heart" size={20} color={colors.primary} />
+            <Text style={styles.quickTitle}>Wishlist</Text>
+            <Text style={styles.quickSub}>Saved items</Text>
+          </Pressable>
+          <Pressable style={styles.quickCard} onPress={() => navigation.navigate('Notifications')}>
+            <Icon name="bell" size={20} color={colors.primary} />
+            <Text style={styles.quickTitle}>Notifications</Text>
+            <Text style={styles.quickSub}>Order updates</Text>
+          </Pressable>
+          <Pressable style={styles.quickCard} onPress={() => navigation.navigate('AddressForm', {})}>
+            <Icon name="map-pin" size={20} color={colors.primary} />
+            <Text style={styles.quickTitle}>Addresses</Text>
+            <Text style={styles.quickSub}>{addresses.length} saved</Text>
+          </Pressable>
+        </View>
+
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>Referral Program</Text>
           {referral ? (
@@ -127,6 +201,43 @@ export function ProfileScreen() {
             <Text style={styles.infoText}>Share your referral code with friends and both of you get a discount.</Text>
           )}
           <AppButton label="Share Referral" variant="outline" onPress={handleShareReferral} disabled={!referral} style={{ marginTop: 10 }} />
+          <View style={styles.referralApplyRow}>
+            <TextInput
+              style={styles.referralApplyInput}
+              placeholder="Have a friend's referral code?"
+              placeholderTextColor={colors.textMuted}
+              value={referralInput}
+              onChangeText={setReferralInput}
+              autoCapitalize="characters"
+            />
+            <AppButton label="Apply" loading={applyingReferral} onPress={handleApplyReferral} style={styles.referralApplyBtn} />
+          </View>
+          {referralMsg ? (
+            <Text style={[styles.referralStatus, referralMsg.ok ? styles.referralOk : styles.referralErr]}>{referralMsg.text}</Text>
+          ) : null}
+        </View>
+
+        <View style={styles.quickGrid}>
+          <Pressable style={styles.quickCard} onPress={() => navigation.navigate('Main', { screen: 'Orders' })}>
+            <Icon name="package" size={20} color={colors.primary} />
+            <Text style={styles.quickTitle}>My Orders</Text>
+            <Text style={styles.quickSub}>Track & manage</Text>
+          </Pressable>
+          <Pressable style={styles.quickCard} onPress={() => navigation.navigate('Wishlist')}>
+            <Icon name="heart" size={20} color={colors.primary} />
+            <Text style={styles.quickTitle}>Wishlist</Text>
+            <Text style={styles.quickSub}>Saved items</Text>
+          </Pressable>
+          <Pressable style={styles.quickCard} onPress={() => navigation.navigate('Notifications')}>
+            <Icon name="bell" size={20} color={colors.primary} />
+            <Text style={styles.quickTitle}>Notifications</Text>
+            <Text style={styles.quickSub}>Order updates</Text>
+          </Pressable>
+          <Pressable style={styles.quickCard} onPress={() => navigation.navigate('AddressForm', {})}>
+            <Icon name="map-pin" size={20} color={colors.primary} />
+            <Text style={styles.quickTitle}>Addresses</Text>
+            <Text style={styles.quickSub}>{addresses.length} saved</Text>
+          </Pressable>
         </View>
 
         <View style={styles.card}>
@@ -164,6 +275,29 @@ export function ProfileScreen() {
           )}
         </View>
 
+        <View style={styles.quickGrid}>
+          <Pressable style={styles.quickCard} onPress={() => navigation.navigate('Main', { screen: 'Orders' })}>
+            <Icon name="package" size={20} color={colors.primary} />
+            <Text style={styles.quickTitle}>My Orders</Text>
+            <Text style={styles.quickSub}>Track & manage</Text>
+          </Pressable>
+          <Pressable style={styles.quickCard} onPress={() => navigation.navigate('Wishlist')}>
+            <Icon name="heart" size={20} color={colors.primary} />
+            <Text style={styles.quickTitle}>Wishlist</Text>
+            <Text style={styles.quickSub}>Saved items</Text>
+          </Pressable>
+          <Pressable style={styles.quickCard} onPress={() => navigation.navigate('Notifications')}>
+            <Icon name="bell" size={20} color={colors.primary} />
+            <Text style={styles.quickTitle}>Notifications</Text>
+            <Text style={styles.quickSub}>Order updates</Text>
+          </Pressable>
+          <Pressable style={styles.quickCard} onPress={() => navigation.navigate('AddressForm', {})}>
+            <Icon name="map-pin" size={20} color={colors.primary} />
+            <Text style={styles.quickTitle}>Addresses</Text>
+            <Text style={styles.quickSub}>{addresses.length} saved</Text>
+          </Pressable>
+        </View>
+
         <View style={styles.card}>
           <Pressable onPress={() => navigation.navigate('Policy', { slug: 'privacy-policy', title: 'Privacy Policy' })}>
             <Text style={styles.linkRow}>Privacy Policy</Text>
@@ -199,6 +333,12 @@ const styles = StyleSheet.create({
   editLink: { fontSize: 12, fontWeight: '700', color: colors.primary },
   infoText: { fontSize: 13, color: colors.textMuted },
   referralCode: { fontSize: 18, fontWeight: '800', color: colors.primary, letterSpacing: 1, marginBottom: 4 },
+  referralApplyRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  referralApplyInput: { flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 12, fontSize: 13, color: colors.text, backgroundColor: colors.primarySubtle },
+  referralApplyBtn: { paddingHorizontal: 16 },
+  referralStatus: { marginTop: 8, fontSize: 12, fontWeight: '600' },
+  referralOk: { color: colors.success },
+  referralErr: { color: colors.danger },
   input: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 13, color: colors.text, marginBottom: 10 },
   addressRow: { flexDirection: 'row', paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.border },
   addressName: { fontSize: 13, fontWeight: '700', color: colors.text },
@@ -208,4 +348,16 @@ const styles = StyleSheet.create({
   deleteLink: { color: colors.danger },
   linkRow: { fontSize: 13, color: colors.text, paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.border },
   logoutBtn: { marginTop: 4 },
+  quickGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 10, marginBottom: 14 },
+  quickCard: {
+    width: '48.5%',
+    backgroundColor: colors.surface,
+    borderRadius: 14,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
+    gap: 4,
+  },
+  quickTitle: { fontSize: 13.5, fontWeight: '800', color: colors.text, marginTop: 4 },
+  quickSub: { fontSize: 11.5, color: colors.textMuted },
 });

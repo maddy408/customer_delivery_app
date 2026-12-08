@@ -2,6 +2,7 @@ apply plugin: "com.android.application"
 apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
 apply from: project(':react-native-config').projectDir.getPath() + "/dotenv.gradle"
+apply from: "../../node_modules/react-native-vector-icons/fonts.gradle"
 // Firebase (push notifications) and Google Sign-In both need the Google
 // Services Gradle plugin applied — but ONLY once google-services.json
 // exists in this folder (android/app/), otherwise the build fails outright.
@@ -84,6 +85,12 @@ android {
     compileSdk rootProject.ext.compileSdkVersion
 
     namespace "com.adamsecommerce.mobilecustomer"
+    externalNativeBuild {
+        cmake {
+            def cxxBase = new File("E:/").exists() ? "E:/rn_cxx" : "${System.getProperty('java.io.tmpdir')}/rn_cxx"
+            buildStagingDirectory file("${cxxBase}/mc")
+        }
+    }
     defaultConfig {
         applicationId "com.adamsecommerce.mobilecustomer"
         minSdkVersion rootProject.ext.minSdkVersion
@@ -107,6 +114,7 @@ android {
             // Caution! In production, you need to generate your own keystore file.
             // see https://reactnative.dev/docs/signed-apk-android.
             signingConfig signingConfigs.debug
+            manifestPlaceholders = [usesCleartextTraffic: "true"]
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }

@@ -63,3 +63,55 @@ export async function fetchOrderDelivery(id: number): Promise<{
     return null;
   }
 }
+
+export interface OrderReturnRecord {
+  id: number;
+  return_no?: string;
+  status: string;
+  reason?: string;
+  description?: string;
+  resolution?: string;
+  refund_status?: string;
+  refund_amount?: number | string | null;
+  admin_notes?: string | null;
+  created_at?: string;
+}
+
+export interface ReturnEligibilityItem {
+  order_item_id: number;
+  eligible: boolean;
+  remaining_qty?: number;
+  reason?: string | null;
+}
+
+export interface ReturnEligibilityResponse {
+  eligible?: boolean;
+  window_expired?: boolean;
+  days_remaining?: number;
+  items?: ReturnEligibilityItem[];
+}
+
+export async function fetchOrderReturn(id: number): Promise<OrderReturnRecord | null> {
+  try {
+    const res = await api.get<{ return: OrderReturnRecord }>(`/orders/${id}/return`);
+    return res.data.return ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchReturnEligibility(id: number): Promise<ReturnEligibilityResponse | null> {
+  try {
+    const res = await api.get<ReturnEligibilityResponse>(`/orders/${id}/return-eligibility`);
+    return res.data;
+  } catch {
+    return null;
+  }
+}
+
+export async function submitOrderReturn(id: number, formData: FormData): Promise<OrderReturnRecord | null> {
+  const res = await api.post<{ return?: OrderReturnRecord }>(`/orders/${id}/return`, formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return res.data.return ?? null;
+}

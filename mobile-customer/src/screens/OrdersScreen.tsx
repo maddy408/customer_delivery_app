@@ -1,10 +1,12 @@
 import React, { useCallback, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, SafeAreaView, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { fetchMyOrders } from '../api/orders';
 import { useAuth } from '../store/AuthContext';
-import { EmptyState, LoadingView } from '../components/common';
+import { EmptyState, ErrorBanner, LoadingView } from '../components/common';
+import { getApiErrorMessage } from '../api/client';
 import { getStatusColor } from '../config/theme';
 import { colors } from '../config/theme';
 import { formatCurrency, formatDate, formatStatusLabel } from '../utils/formatters';
@@ -19,11 +21,15 @@ export function OrdersScreen() {
   const [orders, setOrders] = useState<OrderListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async (isRefresh = false) => {
     isRefresh ? setRefreshing(true) : setLoading(true);
+    setError(null);
     try {
       setOrders(await fetchMyOrders());
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Could not load orders.'));
     } finally {
       setRefreshing(false);
       setLoading(false);
@@ -59,6 +65,7 @@ export function OrdersScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
+      {error ? <ErrorBanner message={error} /> : null}
       <FlatList
         data={orders}
         keyExtractor={item => String(item.id)}

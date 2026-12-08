@@ -1,18 +1,20 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { FlatList, Image, SafeAreaView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useAuth } from '../store/AuthContext';
 import { useCart } from '../store/CartContext';
 import { validateCoupon, type CouponValidationResult } from '../api/coupons';
-import { fetchDeliverySettings } from '../api/catalog';
-import { getApiErrorMessage } from '../api/client';
+import { fetchAvailableCoupons, fetchDeliverySettings } from '../api/catalog';
+import { getApiErrorMessage, resolveImageUrl } from '../api/client';
 import { couponStorage } from '../utils/storage';
 import { AppButton, EmptyState, ErrorBanner, QuantityStepper } from '../components/common';
 import { colors } from '../config/theme';
 import { formatCurrency } from '../utils/formatters';
 import type { RootStackParamList } from '../navigation/types';
 import type { CartItem } from '../types/cart';
+import type { Coupon } from '../types/product';
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'Cart'>;
 
@@ -26,9 +28,11 @@ export function CartScreen() {
   const [couponSubmitting, setCouponSubmitting] = useState(false);
   const [couponError, setCouponError] = useState<string | null>(null);
   const [deliverySettings, setDeliverySettings] = useState<{ free_delivery_threshold?: number; delivery_charge?: number; standard_delivery_fee?: number } | null>(null);
+  const [availableCoupons, setAvailableCoupons] = useState<Coupon[]>([]);
 
   useEffect(() => {
     fetchDeliverySettings().then(setDeliverySettings).catch(() => {});
+    fetchAvailableCoupons().then(setAvailableCoupons).catch(() => {});
     couponStorage.get().then(code => {
       if (code) setCouponCode(code);
     });
@@ -103,6 +107,16 @@ export function CartScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
+      {Number.isFinite(freeThreshold) && freeThreshold > 0 && standardFee > 0 ? (
+        <View style={styles.freeDeliveryBar}>
+          <Text style={styles.freeDeliveryText}>
+            {subtotal >= freeThreshold
+              ? 'You unlocked FREE delivery!'
+              : `Add ${formatCurrency(freeThreshold - subtotal)} more for FREE delivery`}
+          </Text>
+        </View>
+      ) : null}
+
       <FlatList
         data={cart.items}
         keyExtractor={item => String(item.cart_item_id)}
@@ -136,6 +150,30 @@ export function CartScreen() {
                 </View>
               )}
               {couponError ? <ErrorBanner message={couponError} /> : null}
+              {!appliedCoupon && availableCoupons.length > 0 ? (
+                <View style={styles.availCouponsWrap}>
+                  <Text style={styles.availCouponsTitle}>Available coupons</Text>
+                  <View style={styles.availCouponsRow}>
+                    {availableCoupons.map(c => (
+                      <Pressable
+                        key={c.id}
+                        style={styles.couponChip}
+                        onPress={() => {
+                          setCouponCode(c.code);
+                          handleApplyCoupon(c.code);
+                        }}
+                      >
+                        <Text style={styles.couponChipCode}>{c.code}</Text>
+                        {c.description ? (
+                          <Text style={styles.couponChipDesc} numberOfLines={1}>
+                            {c.description}
+                          </Text>
+                        ) : null}
+                      </Pressable>
+                    ))}
+                  </View>
+                </View>
+              ) : null}
             </View>
 
             <View style={styles.summary}>
@@ -157,7 +195,7 @@ export function CartScreen() {
 function CartRow({ item, onChangeQuantity, onRemove }: { item: CartItem; onChangeQuantity: (q: number) => void; onRemove: () => void }) {
   return (
     <View style={styles.row}>
-      {item.image ? <Image source={{ uri: item.image }} style={styles.rowImage} /> : <View style={[styles.rowImage, styles.imagePlaceholder]} />}
+      {item.image ? <Image source={{ uri: resolveImageUrl(item.image) }} style={styles.rowImage} /> : <View style={[styles.rowImage, styles.imagePlaceholder]} />}
       <View style={styles.rowInfo}>
         <Text style={styles.rowName} numberOfLines={2}>
           {item.name}
@@ -211,4 +249,12 @@ const styles = StyleSheet.create({
   summaryBold: { fontSize: 16, fontWeight: '800', color: colors.text },
   divider: { height: 1, backgroundColor: colors.border, marginVertical: 8 },
   checkoutBtn: { marginTop: 16 },
+  freeDeliveryBar: { backgroundColor: colors.primaryTint, paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.border },
+  freeDeliveryText: { fontSize: 12, fontWeight: '700', color: colors.primary, textAlign: 'center' },
+  availCouponsWrap: { marginTop: 10 },
+  availCouponsTitle: { fontSize: 12, fontWeight: '700', color: colors.textMuted, marginBottom: 6 },
+  availCouponsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  couponChip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.primary, backgroundColor: colors.primaryTint, maxWidth: '100%' },
+  couponChipCode: { fontSize: 12, fontWeight: '800', color: colors.primary },
+  couponChipDesc: { fontSize: 10, color: colors.textMuted, marginTop: 1 },
 });

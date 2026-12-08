@@ -1,3 +1,11 @@
+export interface ProductPack {
+  id: number | null;
+  label: string;
+  price: number | string;
+  mrp: number | string;
+  available: number;
+}
+
 export interface ProductSummary {
   id: number;
   name: string;
@@ -9,7 +17,7 @@ export interface ProductSummary {
   is_featured: number;
   is_trending: number;
   is_deal: number;
-  show_discount: number;
+  show_discount: number | boolean | string;
   short_description: string | null;
   brand_id: number | null;
   brand_name: string | null;
@@ -23,6 +31,8 @@ export interface ProductSummary {
   total_stock: number;
   avg_rating: number | null;
   review_count: number;
+  packs?: ProductPack[];
+  variant_id?: number | null;
 }
 
 export interface VariantAttributeValue {
@@ -100,6 +110,7 @@ export interface Category {
   name: string;
   slug: string;
   image_path?: string | null;
+  thumb_path?: string | null;
 }
 
 export interface Subcategory {
@@ -112,8 +123,24 @@ export interface Subcategory {
 export interface Banner {
   id: number;
   position: string;
-  image_path: string;
-  link_url: string | null;
+  title?: string | null;
+  subtitle?: string | null;
+  description?: string | null;
+  discount_text?: string | null;
+  cta_text?: string | null;
+  image_path?: string | null;
+  image_desktop_path?: string | null;
+  image_mobile_path?: string | null;
+  color_theme?: string | null;
+  background_color?: string | null;
+  text_color?: string | null;
+  button_bg_color?: string | null;
+  button_text_color?: string | null;
+  target_type?: string | null;
+  target_id?: number | null;
+  target_link?: string | null;
+  target_url?: string | null;
+  link_url?: string | null;
   is_active: number;
 }
 
@@ -122,8 +149,9 @@ export interface HomeSection {
   type: string;
   section_key: string;
   item_limit: number;
-  title: string;
-  is_active: number;
+  title?: string;
+  name?: string;
+  is_active: number | boolean;
 }
 
 export interface Coupon {
@@ -137,4 +165,4 @@ export interface Coupon {
   max_discount_amount?: string | number | null;
 }
 
-export type SortOption = 'newest' | 'price_asc' | 'price_desc' | 'discount' | 'name_asc';
+export type SortOption = 'newest' | 'best_sellers' | 'price_asc' | 'price_desc' | 'discount' | 'name_asc';

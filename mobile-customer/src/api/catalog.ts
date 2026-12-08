@@ -1,5 +1,5 @@
 import { api } from './client';
-import type { Banner, Category, Coupon, HomeSection, ProductDetail, ProductListResponse, SortOption, Subcategory } from '../types/product';
+import type { Banner, Category, Coupon, HomeSection, ProductDetail, ProductListResponse, ProductSummary, SortOption, Subcategory } from '../types/product';
 
 export interface ProductQueryParams {
   page?: number;
@@ -7,6 +7,7 @@ export interface ProductQueryParams {
   section?: string;
   offer_id?: number;
   category_id?: number;
+  category_slug?: string;
   subcategory_id?: number;
   brand_id?: string;
   sort?: SortOption;
@@ -41,6 +42,13 @@ export async function fetchRecentlyViewed(ids: number[], limit = 10): Promise<Pr
   return res.data;
 }
 
+export async function fetchRecentlyViewedBySession(sessionId?: string, limit = 12): Promise<ProductSummary[]> {
+  const res = await api.get<{ items?: ProductSummary[]; data?: ProductSummary[] }>('/products/recently-viewed', {
+    params: { limit, ...(sessionId ? { session_id: sessionId } : {}) },
+  });
+  return res.data.items ?? res.data.data ?? [];
+}
+
 export async function submitReview(
   productId: number,
   input: { rating: number; title?: string; comment: string; customer_name: string; customer_email: string },
@@ -52,6 +60,13 @@ export async function submitReview(
 export async function markReviewHelpful(reviewId: number): Promise<{ helpful_count: number }> {
   const res = await api.post(`/reviews/${reviewId}/helpful`);
   return res.data;
+}
+
+export async function notifyStockAlert(
+  productId: number,
+  input: { variant_id?: number | null; email?: string; phone?: string },
+): Promise<void> {
+  await api.post(`/products/${productId}/notify-stock`, input);
 }
 
 export async function fetchCategories(): Promise<Category[]> {

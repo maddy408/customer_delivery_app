@@ -1,50 +1,141 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { FlatList, Image, Pressable, RefreshControl, SafeAreaView, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import Icon from 'react-native-vector-icons/Feather';
 import * as catalogApi from '../api/catalog';
+import { resolveImageUrl } from '../api/client';
 import { fetchUnreadCount } from '../api/notifications';
 import { useAuth } from '../store/AuthContext';
 import { useCart } from '../store/CartContext';
 import { ProductCard } from '../components/ProductCard';
+import { FadeSlideIn, PulseBadge, ScalePressable } from '../components/AnimatedPrimitives';
 import { LoadingView } from '../components/common';
-import { PincodeCheckModal } from '../components/PincodeCheckModal';
+import { HomeHero } from '../components/HomeHero';
+import { Footer, type StoreSettings } from '../components/Footer';
+import { PincodeCheckModal, type PincodeResult } from '../components/PincodeCheckModal';
+import { PopupBannerModal } from '../components/PopupBannerModal';
+import { PromotionalShowcaseCards } from '../components/PromotionalShowcaseCards';
 import { colors } from '../config/theme';
+import { formatCurrency } from '../utils/formatters';
+import { getOrCreateSessionId } from '../utils/storage';
 import type { RootStackParamList } from '../navigation/types';
-import type { Banner, Category, ProductSummary } from '../types/product';
+import type { Banner, Category, HomeSection, ProductSummary } from '../types/product';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
+interface SectionWithProducts {
+  section: HomeSection;
+  products: ProductSummary[];
+}
+
+interface CategoryGroup {
+  category: Category;
+  products: ProductSummary[];
+}
+
+function sectionQueryParams(section: HomeSection): catalogApi.ProductQueryParams | null {
+  const limit = Number(section.item_limit) || 12;
+  const key = (section.section_key || '').toLowerCase();
+  const map: Record<string, string> = {
+    FEATURED: 'featured',
+    BEST_SELLERS: 'best_sellers',
+    NEW_ARRIVALS: 'new_arrivals',
+    DEALS: 'deals',
+    POPULAR_SALE: 'popular_sale',
+  };
+  if (section.type === 'COMBOS' || key.startsWith('combo')) {
+    return { category_slug: 'combo-offers', limit };
+  }
+  const s = map[section.type] || (section.type === 'CUSTOM' ? key : null);
+  return s ? { section: s, limit } : null;
+}
+
 export function HomeScreen() {
   const navigation = useNavigation<Nav>();
-  const { width } = useWindowDimensions();
   const { isLoggedIn } = useAuth();
   const { cart } = useCart();
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [storeName, setStoreName] = useState('Shop with Adams');
+  const [storeSettings, setStoreSettings] = useState<StoreSettings | null>(null);
+  const [freeAbove, setFreeAbove] = useState(0);
   const [banners, setBanners] = useState<Banner[]>([]);
+  const [showcaseCards, setShowcaseCards] = useState<Banner[]>([]);
+  const [popupBanner, setPopupBanner] = useState<Banner | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [products, setProducts] = useState<ProductSummary[]>([]);
   const [bestSellers, setBestSellers] = useState<ProductSummary[]>([]);
-  const [newArrivals, setNewArrivals] = useState<ProductSummary[]>([]);
+  const [sections, setSections] = useState<SectionWithProducts[]>([]);
+  const [recent, setRecent] = useState<ProductSummary[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [pincodeModalVisible, setPincodeModalVisible] = useState(false);
+  const [deliveryLocation, setDeliveryLocation] = useState<PincodeResult | null>(null);
+  const hasLoadedOnce = useRef(false);
 
-  const load = useCallback(async (isRefresh = false) => {
-    isRefresh ? setRefreshing(true) : setLoading(true);
+  const load = useCallback(async (mode: 'initial' | 'refresh' | 'silent' = 'initial') => {
+    if (mode === 'initial') setLoading(true);
+    if (mode === 'refresh') setRefreshing(true);
     try {
-      const [bannerRes, catRes, bestRes, newRes] = await Promise.all([
-        catalogApi.fetchBanners('HOME_HERO'),
-        catalogApi.fetchCategories(),
-        catalogApi.fetchProducts({ section: 'best_sellers', limit: 10 }),
-        catalogApi.fetchProducts({ section: 'new_arrivals', limit: 10 }),
+      const sessionId = await getOrCreateSessionId().catch(() => '');
+      const [
+        storeRes,
+        deliveryRes,
+        cats,
+        allRes,
+        bestRes,
+        heroRes,
+        showcaseRes,
+        middleRes,
+        popupRes,
+        homeSectionsRes,
+        recentRes,
+      ] = await Promise.all([
+        catalogApi.fetchStoreSettings().catch(() => null),
+        catalogApi.fetchDeliverySettings().catch(() => null),
+        catalogApi.fetchCategories().catch(() => [] as Category[]),
+        catalogApi.fetchProducts({ limit: 100, sort: 'best_sellers' }).catch(() => ({ items: [] as ProductSummary[] })),
+        catalogApi.fetchProducts({ section: 'best_sellers', limit: 12 }).catch(() => ({ items: [] as ProductSummary[] })),
+        catalogApi.fetchBanners('HOME_HERO').catch(() => [] as Banner[]),
+        catalogApi.fetchBanners('PROMOTIONAL_SHOWCASE_CARDS').catch(() => [] as Banner[]),
+        catalogApi.fetchBanners('HOME_MIDDLE').catch(() => [] as Banner[]),
+        catalogApi.fetchBanners('POPUP').catch(() => [] as Banner[]),
+        catalogApi.fetchHomeSections().catch(() => [] as HomeSection[]),
+        catalogApi.fetchRecentlyViewedBySession(sessionId, 12).catch(() => [] as ProductSummary[]),
       ]);
-      setBanners(bannerRes);
-      setCategories(catRes);
-      setBestSellers(bestRes.items);
-      setNewArrivals(newRes.items);
-    } catch {
-      // keep whatever loaded successfully; individual sections fail silently rather than blocking the whole screen
+
+      if (storeRes) setStoreSettings(storeRes);
+      if (storeRes?.store_name) setStoreName(String(storeRes.store_name));
+      if (deliveryRes?.free_delivery_threshold != null) setFreeAbove(Number(deliveryRes.free_delivery_threshold) || 0);
+      setCategories(cats);
+      setProducts(allRes.items ?? []);
+      setBestSellers(bestRes.items ?? []);
+      setBanners(heroRes);
+      setShowcaseCards(showcaseRes.length > 0 ? showcaseRes : middleRes);
+      setPopupBanner(popupRes[0] ?? null);
+      setRecent(recentRes);
+
+      const activeSections = (Array.isArray(homeSectionsRes) ? homeSectionsRes : []).filter(
+        s =>
+          s.is_active !== 0 &&
+          s.is_active !== false &&
+          s.type !== 'BANNER' &&
+          s.type !== 'CATEGORIES' &&
+          s.type !== 'BEST_SELLERS' &&
+          s.section_key !== 'best_sellers',
+      );
+      const withProducts = await Promise.all(
+        activeSections.map(async section => {
+          const query = sectionQueryParams(section);
+          if (!query) return { section, products: [] as ProductSummary[] };
+          const res = await catalogApi.fetchProducts(query).catch(() => ({ items: [] as ProductSummary[] }));
+          return { section, products: res.items ?? [] };
+        }),
+      );
+      setSections(withProducts.filter(s => s.products.length > 0));
+      hasLoadedOnce.current = true;
     } finally {
       setRefreshing(false);
       setLoading(false);
@@ -52,7 +143,7 @@ export function HomeScreen() {
   }, []);
 
   useEffect(() => {
-    load();
+    load('initial');
   }, [load]);
 
   useFocusEffect(
@@ -60,8 +151,25 @@ export function HomeScreen() {
       if (isLoggedIn) {
         fetchUnreadCount().then(setUnreadCount).catch(() => {});
       }
-    }, [isLoggedIn]),
+      if (hasLoadedOnce.current) {
+        load('silent');
+      }
+    }, [isLoggedIn, load]),
   );
+
+  // Products grouped by category, in the admin's category order
+  const groups = useMemo<CategoryGroup[]>(() => {
+    return categories
+      .map(category => ({
+        category,
+        products: products.filter(
+          p =>
+            Number(p.category_id) === Number(category.id) ||
+            (p.category_ids || []).map(Number).includes(Number(category.id)),
+        ),
+      }))
+      .filter(g => g.products.length > 0);
+  }, [categories, products]);
 
   if (loading) {
     return (
@@ -71,90 +179,187 @@ export function HomeScreen() {
     );
   }
 
+  const bestRailProducts = bestSellers.length > 0 ? bestSellers : products.slice(0, 12);
+
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <ScrollView
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} colors={[colors.primary]} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load('refresh')} colors={[colors.primary]} />}
       >
-        <View style={styles.header}>
-          <Text style={styles.brand}>Shop with Adams</Text>
-          <View style={styles.headerIcons}>
-            <Pressable style={styles.iconBtn} onPress={() => navigation.navigate('Main', { screen: 'Shop' })}>
-              <Text style={styles.icon}>🔍</Text>
-            </Pressable>
-            <Pressable style={styles.iconBtn} onPress={() => navigation.navigate('Notifications')}>
-              <Text style={styles.icon}>🔔</Text>
-              {unreadCount > 0 ? (
-                <View style={styles.unreadDot}>
-                  <Text style={styles.unreadDotText}>{unreadCount > 9 ? '9+' : unreadCount}</Text>
-                </View>
-              ) : null}
-            </Pressable>
-            <Pressable style={styles.iconBtn} onPress={() => navigation.navigate('Cart')}>
-              <Text style={styles.icon}>🛒</Text>
-              {cart.item_count > 0 ? (
-                <View style={styles.unreadDot}>
-                  <Text style={styles.unreadDotText}>{cart.item_count > 9 ? '9+' : cart.item_count}</Text>
-                </View>
-              ) : null}
-            </Pressable>
+        <View style={styles.topBar}>
+          <View style={styles.header}>
+            <View style={styles.brandRow}>
+              <View style={styles.brandAvatar}>
+                <Text style={styles.brandAvatarText}>{storeName.charAt(0).toUpperCase()}</Text>
+              </View>
+              <Text style={styles.brand} numberOfLines={1}>
+                {storeName}
+              </Text>
+            </View>
+            <View style={styles.headerIcons}>
+              <Pressable style={styles.iconBtn} onPress={() => navigation.navigate('Wishlist')}>
+                <Icon name="heart" size={18} color={colors.text} />
+              </Pressable>
+              <Pressable style={styles.iconBtn} onPress={() => navigation.navigate('Notifications')}>
+                <Icon name="bell" size={18} color={colors.text} />
+                {unreadCount > 0 ? (
+                  <PulseBadge style={styles.unreadDot}>
+                    <Text style={styles.unreadDotText}>{unreadCount > 9 ? '9+' : unreadCount}</Text>
+                  </PulseBadge>
+                ) : null}
+              </Pressable>
+              <Pressable style={styles.iconBtn} onPress={() => navigation.navigate('Cart')}>
+                <Icon name="shopping-cart" size={18} color={colors.text} />
+                {cart.item_count > 0 ? (
+                  <PulseBadge style={styles.unreadDot}>
+                    <Text style={styles.unreadDotText}>{cart.item_count > 9 ? '9+' : cart.item_count}</Text>
+                  </PulseBadge>
+                ) : null}
+              </Pressable>
+            </View>
           </View>
+
+          <Pressable style={styles.searchBar} onPress={() => navigation.navigate('Main', { screen: 'Shop' })}>
+            <Icon name="search" size={16} color={colors.textMuted} />
+            <Text style={styles.searchPlaceholder}>Search by Keyword or Product Name</Text>
+          </Pressable>
+
+          <Pressable style={styles.deliveryBanner} onPress={() => setPincodeModalVisible(true)}>
+            <Icon name="map-pin" size={13} color={colors.primaryDark} />
+            <Text style={styles.deliveryBannerText} numberOfLines={1}>
+              {deliveryLocation?.serviceable
+                ? `Delivering to ${deliveryLocation.location || deliveryLocation.area || deliveryLocation.pincode} (${deliveryLocation.pincode})`
+                : 'Add delivery location to check availability'}
+            </Text>
+            <Icon name="chevron-down" size={14} color={colors.primaryDark} />
+          </Pressable>
         </View>
 
-        <Pressable style={styles.deliveryBanner} onPress={() => setPincodeModalVisible(true)}>
-          <Text style={styles.deliveryBannerText}>📍 Check delivery availability for your pincode</Text>
-        </Pressable>
+        <FadeSlideIn delay={40}>
+          <HomeHero banners={banners} products={products} freeAbove={freeAbove} />
+        </FadeSlideIn>
 
-        {banners.length > 0 && (
-          <FlatList
-            data={banners}
-            horizontal
-            pagingEnabled
-            showsHorizontalScrollIndicator={false}
-            keyExtractor={b => String(b.id)}
-            renderItem={({ item }) => (
-              <Image source={{ uri: item.image_path }} style={{ width: width - 32, height: (width - 32) * 0.45, borderRadius: 16, marginHorizontal: 16 }} resizeMode="cover" />
-            )}
-            style={styles.bannerList}
-          />
-        )}
+        <FadeSlideIn delay={100}>
+          <PromotionalShowcaseCards banners={showcaseCards} />
+        </FadeSlideIn>
 
-        {categories.length > 0 && (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Shop by Category</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryRow}>
-              {categories.map(cat => (
-                <Pressable key={cat.id} style={styles.categoryChip} onPress={() => navigation.navigate('Main', { screen: 'Shop', params: { categoryId: cat.id } })}>
-                  <View style={styles.categoryImageWrap}>
-                    {cat.image_path ? <Image source={{ uri: cat.image_path }} style={styles.categoryImage} /> : null}
-                  </View>
-                  <Text style={styles.categoryName} numberOfLines={1}>
-                    {cat.name}
-                  </Text>
-                </Pressable>
-              ))}
+        {groups.length > 0 ? (
+          <FadeSlideIn delay={140}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.promoCardsRow} style={styles.promoCardsWrap}>
+              {groups.slice(0, 3).map(({ category, products: catProducts }, idx) => {
+                const prices = catProducts
+                  .map(p => Number(p.packs?.[0]?.price ?? p.min_price))
+                  .filter(n => Number.isFinite(n) && n > 0);
+                const from = prices.length > 0 ? Math.min(...prices) : null;
+                const pic = catProducts.find(p => p.primary_image)?.primary_image;
+                const bg = idx === 0 ? colors.surface : idx === 1 ? colors.primaryTint : colors.primarySubtle;
+                return (
+                  <ScalePressable
+                    key={category.id}
+                    scaleTo={0.96}
+                    style={[styles.promoCard, { backgroundColor: bg }]}
+                    onPress={() => navigation.navigate('Main', { screen: 'Shop', params: { categoryId: category.id } })}
+                  >
+                    <View style={styles.promoCardBody}>
+                      <Text style={styles.promoCardTitle} numberOfLines={2}>
+                        {category.name}
+                      </Text>
+                      {from != null ? <Text style={styles.promoCardSub}>Starting at {formatCurrency(from)}</Text> : null}
+                      <View style={styles.promoCardBtn}>
+                        <Text style={styles.promoCardBtnText}>Shop now</Text>
+                      </View>
+                    </View>
+                    {pic ? <Image source={{ uri: resolveImageUrl(pic) }} style={styles.promoCardImg} resizeMode="cover" /> : null}
+                  </ScalePressable>
+                );
+              })}
             </ScrollView>
-          </View>
-        )}
+          </FadeSlideIn>
+        ) : null}
+
+        {groups.length > 0 ? (
+          <FadeSlideIn delay={180} style={styles.section}>
+            <Text style={styles.sectionTitle}>Shop by category</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryRow}>
+              {groups.map(({ category, products: catProducts }) => {
+                const imgUri =
+                  resolveImageUrl(category.thumb_path || category.image_path) ||
+                  resolveImageUrl(catProducts.find(p => p.primary_image)?.primary_image);
+                return (
+                  <ScalePressable
+                    key={category.id}
+                    scaleTo={0.93}
+                    style={styles.categoryChip}
+                    onPress={() => navigation.navigate('Main', { screen: 'Shop', params: { categoryId: category.id } })}
+                  >
+                    <View style={styles.categoryImageWrap}>
+                      {imgUri ? <Image source={{ uri: imgUri }} style={styles.categoryImage} resizeMode="cover" /> : null}
+                    </View>
+                    <Text style={styles.categoryName} numberOfLines={2}>
+                      {category.name}
+                    </Text>
+                  </ScalePressable>
+                );
+              })}
+            </ScrollView>
+          </FadeSlideIn>
+        ) : null}
 
         <ProductRail
           title="Bestsellers"
-          products={bestSellers}
+          products={bestRailProducts}
           onViewAll={() => navigation.navigate('Main', { screen: 'Shop', params: { section: 'best_sellers' } })}
           onPressProduct={id => navigation.navigate('ProductDetail', { id })}
         />
 
-        <ProductRail
-          title="New Arrivals"
-          products={newArrivals}
-          onViewAll={() => navigation.navigate('Main', { screen: 'Shop', params: { section: 'new_arrivals' } })}
-          onPressProduct={id => navigation.navigate('ProductDetail', { id })}
-        />
+        {sections.map(({ section, products: sectionItems }) => {
+          const q = sectionQueryParams(section);
+          return (
+            <ProductRail
+              key={section.id}
+              title={section.title || section.name || 'Featured'}
+              products={sectionItems}
+              onViewAll={
+                q
+                  ? () =>
+                      navigation.navigate('Main', {
+                        screen: 'Shop',
+                        params: { section: q.section, categorySlug: q.category_slug },
+                      })
+                  : undefined
+              }
+              onPressProduct={id => navigation.navigate('ProductDetail', { id })}
+            />
+          );
+        })}
 
-        <View style={{ height: 24 }} />
+        {groups.map(({ category, products: catProducts }) => (
+          <ProductRail
+            key={category.id}
+            title={category.name}
+            products={catProducts.slice(0, 16)}
+            onViewAll={() => navigation.navigate('Main', { screen: 'Shop', params: { categoryId: category.id } })}
+            onPressProduct={id => navigation.navigate('ProductDetail', { id })}
+          />
+        ))}
+
+        {recent.length > 0 ? (
+          <ProductRail
+            title="Recently viewed"
+            products={recent}
+            onPressProduct={id => navigation.navigate('ProductDetail', { id })}
+          />
+        ) : null}
+
+        <Footer storeSettings={storeSettings} categories={categories} />
       </ScrollView>
 
-      <PincodeCheckModal visible={pincodeModalVisible} onClose={() => setPincodeModalVisible(false)} />
+      <PincodeCheckModal
+        visible={pincodeModalVisible}
+        onClose={() => setPincodeModalVisible(false)}
+        onSelectLocation={setDeliveryLocation}
+      />
+      <PopupBannerModal banner={popupBanner} />
     </SafeAreaView>
   );
 }
@@ -167,53 +372,135 @@ function ProductRail({
 }: {
   title: string;
   products: ProductSummary[];
-  onViewAll: () => void;
+  onViewAll?: () => void;
   onPressProduct: (id: number) => void;
 }) {
   if (products.length === 0) return null;
   return (
-    <View style={styles.section}>
-      <View style={styles.railHeader}>
+    <FadeSlideIn delay={160} style={styles.section}>
+      <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>{title}</Text>
-        <Text style={styles.viewAll} onPress={onViewAll}>
-          View All
-        </Text>
+        {onViewAll ? (
+          <Pressable onPress={onViewAll}>
+            <Text style={styles.seeAll}>See all</Text>
+          </Pressable>
+        ) : null}
       </View>
-      <FlatList
-        data={products}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        keyExtractor={p => String(p.id)}
-        contentContainerStyle={{ paddingHorizontal: 16 }}
-        renderItem={({ item }) => (
-          <View style={{ width: 150, marginRight: 12 }}>
-            <ProductCard product={item} onPress={() => onPressProduct(item.id)} />
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.railRow}>
+        {products.map(p => (
+          <View key={p.id} style={styles.railItem}>
+            <ProductCard product={p} onPress={() => onPressProduct(p.id)} style={styles.railCard} />
           </View>
-        )}
-      />
-    </View>
+        ))}
+      </ScrollView>
+    </FadeSlideIn>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12 },
-  brand: { fontSize: 20, fontWeight: '800', color: colors.primary },
+  topBar: {
+    backgroundColor: colors.surface,
+    paddingBottom: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 10, paddingBottom: 8 },
+  brandRow: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, marginRight: 8 },
+  brandAvatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  brandAvatarText: { color: '#fff', fontSize: 16, fontWeight: '900' },
+  brand: { flex: 1, fontSize: 18, fontWeight: '800', color: colors.text },
   headerIcons: { flexDirection: 'row', gap: 8 },
-  iconBtn: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border },
+  iconBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: colors.primarySubtle,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   icon: { fontSize: 16 },
-  unreadDot: { position: 'absolute', top: -2, right: -2, backgroundColor: colors.danger, borderRadius: 999, minWidth: 16, height: 16, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },
-  unreadDotText: { color: '#fff', fontSize: 9, fontWeight: '800' },
-  deliveryBanner: { backgroundColor: '#fef2f2', marginHorizontal: 16, marginBottom: 14, borderRadius: 12, padding: 12, borderWidth: 1, borderColor: '#fecaca' },
-  deliveryBannerText: { fontSize: 12, fontWeight: '700', color: colors.primaryDark },
-  bannerList: { marginBottom: 16 },
-  section: { marginBottom: 20 },
+  searchBar: {
+    marginHorizontal: 16,
+    marginTop: 2,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    height: 42,
+    paddingHorizontal: 14,
+    borderRadius: 8,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: '#D1D5DB',
+  },
+  searchIcon: { fontSize: 14 },
+  searchPlaceholder: { fontSize: 13, color: colors.textMuted, flex: 1 },
+  unreadDot: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    backgroundColor: colors.primary,
+    borderRadius: 999,
+    minWidth: 18,
+    height: 18,
+    paddingHorizontal: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  unreadDotText: { color: '#fff', fontSize: 10, fontWeight: '800' },
+  deliveryBanner: {
+    marginHorizontal: 16,
+    marginTop: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 8,
+    backgroundColor: colors.primaryTint,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  deliveryBannerText: { fontSize: 12, fontWeight: '600', color: colors.primaryDark, flex: 1 },
+  promoCardsWrap: { marginTop: 14 },
+  promoCardsRow: { paddingHorizontal: 16, gap: 12 },
+  promoCard: {
+    width: 248,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  promoCardBody: { flex: 1, alignItems: 'flex-start' },
+  promoCardTitle: { fontSize: 16, fontWeight: '800', color: colors.text },
+  promoCardSub: { fontSize: 12, color: colors.textMuted, marginTop: 4 },
+  promoCardBtn: { marginTop: 10, backgroundColor: colors.primary, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8 },
+  promoCardBtnText: { color: '#fff', fontSize: 12, fontWeight: '700' },
+  promoCardImg: { width: 76, height: 76 },
+  section: { marginTop: 18, backgroundColor: colors.surface, paddingVertical: 6 },
+  sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, marginBottom: 10 },
   sectionTitle: { fontSize: 17, fontWeight: '800', color: colors.text, paddingHorizontal: 16, marginBottom: 10 },
-  railHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16 },
-  viewAll: { fontSize: 12, fontWeight: '700', color: colors.primary, marginBottom: 10 },
+  seeAll: { fontSize: 13, fontWeight: '700', color: colors.primary, marginBottom: 10 },
   categoryRow: { paddingHorizontal: 16, gap: 14 },
-  categoryChip: { alignItems: 'center', width: 64, marginRight: 14 },
-  categoryImageWrap: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
+  categoryChip: { alignItems: 'center', width: 74 },
+  categoryImageWrap: {
+    width: 66,
+    height: 66,
+    borderRadius: 33,
+    backgroundColor: colors.primaryTint,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 8,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   categoryImage: { width: '100%', height: '100%' },
-  categoryName: { fontSize: 11, color: colors.text, marginTop: 6, textAlign: 'center' },
+  categoryName: { marginTop: 6, fontSize: 11, fontWeight: '600', color: colors.text, textAlign: 'center' },
+  railRow: { paddingHorizontal: 16, gap: 10 },
+  railItem: { width: 164 },
+  railCard: { marginBottom: 0 },
+  bottomSpacer: { height: 28 },
 });
