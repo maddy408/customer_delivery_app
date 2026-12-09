@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { Animated, Image, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import Icon from 'react-native-vector-icons/Feather';
 import { resolveImageUrl } from '../api/client';
 import { colors } from '../config/theme';
 import { useCart } from '../store/CartContext';
@@ -109,7 +110,7 @@ export function ProductCard({
             <Image
               source={{ uri: imageUri }}
               style={[styles.image, outOfStock && styles.imageDim]}
-              resizeMode="cover"
+              resizeMode="contain"
               onError={() => setImgError(true)}
             />
           ) : (
@@ -121,9 +122,13 @@ export function ProductCard({
             </View>
           ) : null}
           <Pressable style={styles.wishlistBtn} onPress={handleToggleWishlist} hitSlop={8}>
-            <Animated.Text style={[styles.wishlistIcon, wishlisted && styles.wishlistIconActive, { transform: [{ scale: heartScale }] }]}>
-              {wishlisted ? '♥' : '♡'}
-            </Animated.Text>
+            <Animated.View style={{ transform: [{ scale: heartScale }] }}>
+              <Icon
+                name="heart"
+                size={15}
+                color={wishlisted ? '#E11D48' : '#1F2937'}
+              />
+            </Animated.View>
           </Pressable>
           {outOfStock ? (
             <View style={styles.oosOverlay}>
@@ -139,24 +144,27 @@ export function ProductCard({
 
           <View style={styles.priceRow}>
             <Text style={styles.price}>{formatCurrency(price)}</Text>
-            {discount > 0 ? (
-              <>
-                <Text style={styles.mrp}>{formatCurrency(mrp)}</Text>
-                <Text style={styles.offText}>{discount}% off</Text>
-              </>
-            ) : null}
+            {discount > 0 ? <Text style={styles.mrp}>{formatCurrency(mrp)}</Text> : null}
           </View>
 
-          <View style={styles.metaRow}>
-            {rating > 0 ? (
+          {discount > 0 ? (
+            <View style={styles.discountRow}>
+              <Icon name="check-circle" size={14} color="#16A34A" />
+              <Text style={styles.offText}>{discount}% off</Text>
+            </View>
+          ) : rating > 0 ? (
+            <View style={styles.discountRow}>
               <View style={styles.ratingPill}>
                 <Text style={styles.ratingText}>{rating.toFixed(1)} ★</Text>
               </View>
-            ) : (
-              <View style={styles.deliveryTag}>
-                <Text style={styles.deliveryTagText}>Free Delivery</Text>
-              </View>
-            )}
+            </View>
+          ) : null}
+
+          <View style={styles.metaRow}>
+            <View style={styles.deliveryTag}>
+              <Icon name="truck" size={11} color="#1E293B" />
+              <Text style={styles.deliveryTagText}>Free Delivery</Text>
+            </View>
 
             {multi ? (
               <Pressable style={styles.packBtn} onPress={() => setPicking(true)}>
@@ -164,10 +172,6 @@ export function ProductCard({
                   {primaryPack.label || `${packs.length} packs`} ▾
                 </Text>
               </Pressable>
-            ) : primaryPack.label ? (
-              <Text style={styles.packSingle} numberOfLines={1}>
-                {primaryPack.label}
-              </Text>
             ) : null}
           </View>
 
@@ -188,6 +192,7 @@ export function ProductCard({
               </View>
             ) : (
               <Pressable style={styles.addBtn} onPress={handleAdd} hitSlop={4}>
+                <Icon name="shopping-cart" size={14} color="#FFFFFF" />
                 <Text style={styles.addBtnText}>Add to Cart</Text>
               </Pressable>
             )}
@@ -204,42 +209,49 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     backgroundColor: colors.surface,
-    borderRadius: 10,
+    borderRadius: 16,
     marginBottom: 12,
     borderWidth: 1,
     borderColor: colors.border,
     overflow: 'hidden',
+    elevation: 2,
+    shadowColor: '#1E1B4B',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 6,
   },
   imageWrap: {
     aspectRatio: 1,
-    backgroundColor: '#F6F4FA',
+    backgroundColor: '#FFFFFF',
+    padding: 8,
     overflow: 'hidden',
   },
   image: { width: '100%', height: '100%' },
   imageDim: { opacity: 0.45 },
-  imagePlaceholder: { backgroundColor: colors.primarySubtle },
+  imagePlaceholder: { backgroundColor: colors.primarySubtle, borderRadius: 10 },
   discountBadge: {
     position: 'absolute',
     top: 8,
     left: 8,
-    backgroundColor: '#E74724',
-    borderRadius: 6,
-    paddingHorizontal: 7,
-    paddingVertical: 3,
+    backgroundColor: '#E53935',
+    borderRadius: 999,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
   },
-  discountBadgeText: { color: '#FFFFFF', fontSize: 10, fontWeight: '800', letterSpacing: 0.2 },
+  discountBadgeText: { color: '#FFFFFF', fontSize: 10.5, fontWeight: '800', letterSpacing: 0.2 },
   wishlistBtn: {
     position: 'absolute',
     top: 8,
     right: 8,
-    backgroundColor: '#FFFFFFEB',
+    backgroundColor: '#FFFFFF',
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: colors.border,
-    width: 30,
-    height: 30,
+    borderColor: '#E5E7EB',
+    width: 32,
+    height: 32,
     alignItems: 'center',
     justifyContent: 'center',
+    elevation: 1,
   },
   wishlistIcon: { fontSize: 15, color: colors.textMuted },
   wishlistIconActive: { color: '#E11D48' },
@@ -250,12 +262,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   oosText: { color: '#fff', fontWeight: '700', fontSize: 12 },
-  body: { padding: 10, paddingTop: 8 },
-  name: { fontSize: 12.5, fontWeight: '500', color: colors.textMuted, minHeight: 34, lineHeight: 17 },
-  priceRow: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', gap: 5, marginTop: 4 },
-  price: { fontSize: 16, fontWeight: '900', color: colors.text },
-  mrp: { fontSize: 11, color: colors.textMuted, textDecorationLine: 'line-through' },
-  offText: { fontSize: 11, fontWeight: '800', color: colors.discount },
+  body: { padding: 10, paddingTop: 6 },
+  name: { fontSize: 13.5, fontWeight: '600', color: '#1F2937', minHeight: 36, lineHeight: 18 },
+  priceRow: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', gap: 6, marginTop: 4 },
+  price: { fontSize: 17, fontWeight: '900', color: '#111827' },
+  mrp: { fontSize: 12, color: '#9CA3AF', textDecorationLine: 'line-through' },
+  discountRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 5 },
+  offText: { fontSize: 12, fontWeight: '800', color: '#16A34A' },
   metaRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6, marginTop: 6 },
   ratingPill: {
     backgroundColor: colors.success,
@@ -265,17 +278,20 @@ const styles = StyleSheet.create({
   },
   ratingText: { color: '#FFFFFF', fontSize: 10.5, fontWeight: '800' },
   deliveryTag: {
-    backgroundColor: '#F3F4F6',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: '#F1F5F9',
     borderRadius: 999,
-    paddingHorizontal: 7,
-    paddingVertical: 2,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
   },
-  deliveryTagText: { color: colors.textMuted, fontSize: 10, fontWeight: '600' },
+  deliveryTagText: { color: '#1E293B', fontSize: 10.5, fontWeight: '600' },
   packBtn: {
-    maxWidth: '55%',
+    maxWidth: '48%',
     paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 6,
+    paddingVertical: 3,
+    borderRadius: 999,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.primarySubtle,
@@ -284,18 +300,18 @@ const styles = StyleSheet.create({
   packSingle: { fontSize: 10.5, color: colors.textMuted, maxWidth: '50%' },
   actionRow: { marginTop: 10 },
   addBtn: {
-    height: 32,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: colors.primary,
-    backgroundColor: colors.primaryTint,
+    height: 36,
+    borderRadius: 999,
+    backgroundColor: colors.primary,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 6,
   },
-  addBtnText: { fontSize: 12, fontWeight: '800', color: colors.primary },
+  addBtnText: { fontSize: 12.5, fontWeight: '800', color: '#FFFFFF' },
   stepper: {
-    height: 32,
-    borderRadius: 8,
+    height: 36,
+    borderRadius: 999,
     backgroundColor: colors.primary,
     flexDirection: 'row',
     alignItems: 'center',
@@ -305,8 +321,8 @@ const styles = StyleSheet.create({
   stepBtnText: { color: '#fff', fontSize: 16, fontWeight: '800' },
   stepQty: { color: '#fff', fontSize: 13, fontWeight: '800' },
   oosBtn: {
-    height: 32,
-    borderRadius: 8,
+    height: 36,
+    borderRadius: 999,
     backgroundColor: '#F3F4F6',
     alignItems: 'center',
     justifyContent: 'center',

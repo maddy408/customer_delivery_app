@@ -1,4 +1,5 @@
 import React from 'react';
+import { StyleSheet, View } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Feather';
@@ -19,8 +20,11 @@ const ICONS: Record<keyof MainTabParamList, string> = {
 };
 
 function renderTabIcon(routeName: keyof MainTabParamList) {
-  return ({ color, size }: { color: string; size: number }) => (
-    <Icon name={ICONS[routeName]} size={size ?? 20} color={color} />
+  return ({ color, size, focused }: { color: string; size: number; focused: boolean }) => (
+    <View style={styles.tabIconWrap}>
+      <Icon name={ICONS[routeName]} size={size ?? 20} color={color} />
+      {focused ? <View style={styles.activeBar} /> : null}
+    </View>
   );
 }
 
@@ -53,3 +57,15 @@ export function MainTabNavigator() {
     </Tab.Navigator>
   );
 }
+
+const styles = StyleSheet.create({
+  tabIconWrap: { alignItems: 'center', justifyContent: 'center' },
+  activeBar: {
+    position: 'absolute',
+    bottom: -24,
+    width: 36,
+    height: 3,
+    borderRadius: 2,
+    backgroundColor: colors.primary,
+  },
+});

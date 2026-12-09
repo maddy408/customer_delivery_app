@@ -19,13 +19,24 @@ import type { Category, ProductSummary, SortOption } from '../types/product';
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 type ShopRoute = RouteProp<MainTabParamList, 'Shop'>;
 
-const SORT_OPTIONS: Array<{ label: string; value: SortOption }> = [
-  { label: 'Relevance', value: 'newest' },
-  { label: 'Price: Low to High', value: 'price_asc' },
-  { label: 'Price: High to Low', value: 'price_desc' },
-  { label: 'Discount', value: 'discount' },
-  { label: 'Name A-Z', value: 'name_asc' },
+const SORT_OPTIONS: Array<{ label: string; value: SortOption; icon: string }> = [
+  { label: 'Relevance', value: 'newest', icon: 'star' },
+  { label: 'Price: Low to High', value: 'price_asc', icon: 'arrow-up' },
+  { label: 'Price: High to Low', value: 'price_desc', icon: 'arrow-down' },
+  { label: 'Discount', value: 'discount', icon: 'percent' },
+  { label: 'Name A-Z', value: 'name_asc', icon: 'type' },
 ];
+
+function categoryIcon(name: string): string {
+  const n = name.toLowerCase();
+  if (n.includes('grocer') || n.includes('food') || n.includes('beverage')) return 'coffee';
+  if (n.includes('hair') || n.includes('beauty') || n.includes('jewel')) return 'star';
+  if (n.includes('gift') || n.includes('combo') || n.includes('offer')) return 'gift';
+  if (n.includes('bag') || n.includes('pouch')) return 'shopping-bag';
+  if (n.includes('toy')) return 'smile';
+  if (n.includes('storage') || n.includes('utility')) return 'box';
+  return 'tag';
+}
 
 const PAGE_SIZE = 30;
 
@@ -39,6 +50,7 @@ export function ShopScreen() {
   const debouncedSearch = useDebouncedValue(search, 400);
   const [sort, setSort] = useState<SortOption>('newest');
   const [inStockOnly, setInStockOnly] = useState(false);
+  const [showFilters, setShowFilters] = useState(true);
   const [categories, setCategories] = useState<Category[]>([]);
   const [storeSettings, setStoreSettings] = useState<StoreSettings | null>(null);
 
@@ -98,16 +110,47 @@ export function ShopScreen() {
   const visibleItems = params?.wishlist ? items.filter(p => wishlistIds.includes(p.id)) : items;
   const hasMore = items.length < total;
   const hasActiveFilter = Boolean(params?.categoryId || params?.categorySlug || params?.subcategoryId || params?.brandId || params?.section);
+  const storeName = String(storeSettings?.store_name || 'Shop with Adams');
+  const allCatActive = !params?.categoryId && !params?.categorySlug;
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <View style={styles.headerBlock}>
+        <View style={styles.topBrandRow}>
+          <View style={styles.brandLeft}>
+            <View style={styles.brandLogoBox}>
+              <Icon name="shopping-cart" size={20} color="#1E1B4B" />
+            </View>
+            <View style={styles.brandTextWrap}>
+              <Text style={styles.brandTitle} numberOfLines={1}>
+                {storeName}
+              </Text>
+              <Text style={styles.brandSub} numberOfLines={1}>
+                Super Market
+              </Text>
+            </View>
+          </View>
+          <View style={styles.brandActions}>
+            <Pressable style={styles.headerIconBtn} onPress={() => navigation.navigate('Wishlist')}>
+              <Icon name="heart" size={18} color="#1E1B4B" />
+            </Pressable>
+            <Pressable style={styles.headerIconBtn} onPress={() => navigation.navigate('Cart')}>
+              <Icon name="shopping-cart" size={18} color="#1E1B4B" />
+              {cart.item_count > 0 ? (
+                <View style={styles.badge}>
+                  <Text style={styles.badgeText}>{cart.item_count > 9 ? '9+' : cart.item_count}</Text>
+                </View>
+              ) : null}
+            </Pressable>
+          </View>
+        </View>
+
         <View style={styles.headerRow}>
           <View style={styles.searchWrap}>
             <Icon name="search" size={16} color={colors.textMuted} />
             <TextInput
               style={styles.search}
-              placeholder="Search products…"
+              placeholder="Search products..."
               placeholderTextColor={colors.textMuted}
               value={search}
               onChangeText={setSearch}
@@ -119,64 +162,69 @@ export function ShopScreen() {
               </Pressable>
             ) : null}
           </View>
-          <Pressable style={styles.headerIconBtn} onPress={() => navigation.navigate('Wishlist')}>
-            <Icon name="heart" size={18} color={colors.text} />
-          </Pressable>
-          <Pressable style={styles.headerIconBtn} onPress={() => navigation.navigate('Cart')}>
-            <Icon name="shopping-cart" size={18} color={colors.text} />
-            {cart.item_count > 0 ? (
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>{cart.item_count > 9 ? '9+' : cart.item_count}</Text>
-              </View>
-            ) : null}
+          <Pressable
+            style={[styles.filterToggleBtn, showFilters && styles.filterToggleBtnActive]}
+            onPress={() => setShowFilters(v => !v)}
+            accessibilityLabel="Toggle filters"
+          >
+            <Icon name="sliders" size={18} color="#FFFFFF" />
           </Pressable>
         </View>
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filterRow} contentContainerStyle={styles.filterContent}>
-          {hasActiveFilter ? (
-            <Pressable
-              onPress={() =>
-                navigation.setParams({ categoryId: undefined, categorySlug: undefined, subcategoryId: undefined, brandId: undefined, section: undefined })
-              }
-              style={[styles.chip, styles.clearChip]}
-            >
-              <Text style={styles.clearChipText}>✕ Clear filter</Text>
-            </Pressable>
-          ) : null}
-          {SORT_OPTIONS.map(opt => {
-            const active = sort === opt.value;
-            return (
-              <Pressable key={opt.value} onPress={() => setSort(opt.value)} style={[styles.chip, active && styles.chipActive]}>
-                <Text style={[styles.chipText, active && styles.chipTextActive]}>{opt.label}</Text>
-              </Pressable>
-            );
-          })}
-          <Pressable onPress={() => setInStockOnly(v => !v)} style={[styles.chip, inStockOnly && styles.chipActive]}>
-            <Text style={[styles.chipText, inStockOnly && styles.chipTextActive]}>In Stock</Text>
-          </Pressable>
-        </ScrollView>
-
-        {categories.length > 0 ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filterRow} contentContainerStyle={styles.filterContent}>
-            <Pressable
-              onPress={() => navigation.setParams({ categoryId: undefined, categorySlug: undefined })}
-              style={[styles.chip, !params?.categoryId && !params?.categorySlug && styles.chipActive]}
-            >
-              <Text style={[styles.chipText, !params?.categoryId && !params?.categorySlug && styles.chipTextActive]}>All Categories</Text>
-            </Pressable>
-            {categories.map(cat => {
-              const active = params?.categoryId === cat.id;
-              return (
+        {showFilters ? (
+          <>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filterRow} contentContainerStyle={styles.filterContent}>
+              {hasActiveFilter ? (
                 <Pressable
-                  key={cat.id}
-                  onPress={() => navigation.setParams({ categoryId: cat.id, categorySlug: undefined })}
-                  style={[styles.chip, active && styles.chipActive]}
+                  onPress={() =>
+                    navigation.setParams({ categoryId: undefined, categorySlug: undefined, subcategoryId: undefined, brandId: undefined, section: undefined })
+                  }
+                  style={[styles.chip, styles.clearChip]}
                 >
-                  <Text style={[styles.chipText, active && styles.chipTextActive]}>{cat.name}</Text>
+                  <Icon name="x" size={12} color={colors.primary} />
+                  <Text style={styles.clearChipText}>Clear filter</Text>
                 </Pressable>
-              );
-            })}
-          </ScrollView>
+              ) : null}
+              {SORT_OPTIONS.map(opt => {
+                const active = sort === opt.value;
+                return (
+                  <Pressable key={opt.value} onPress={() => setSort(opt.value)} style={[styles.chip, active && styles.chipActive]}>
+                    <Icon name={opt.icon} size={13} color={active ? '#FFFFFF' : '#1E1B4B'} />
+                    <Text style={[styles.chipText, active && styles.chipTextActive]}>{opt.label}</Text>
+                  </Pressable>
+                );
+              })}
+              <Pressable onPress={() => setInStockOnly(v => !v)} style={[styles.chip, inStockOnly && styles.chipActive]}>
+                <Icon name="check-circle" size={13} color={inStockOnly ? '#FFFFFF' : '#1E1B4B'} />
+                <Text style={[styles.chipText, inStockOnly && styles.chipTextActive]}>In Stock</Text>
+              </Pressable>
+            </ScrollView>
+
+            {categories.length > 0 ? (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filterRow} contentContainerStyle={styles.filterContent}>
+                <Pressable
+                  onPress={() => navigation.setParams({ categoryId: undefined, categorySlug: undefined })}
+                  style={[styles.catChip, allCatActive && styles.catChipActive]}
+                >
+                  <Icon name="grid" size={14} color={allCatActive ? colors.primary : '#1E1B4B'} />
+                  <Text style={[styles.catChipText, allCatActive && styles.catChipTextActive]}>All Categories</Text>
+                </Pressable>
+                {categories.map(cat => {
+                  const active = params?.categoryId === cat.id;
+                  return (
+                    <Pressable
+                      key={cat.id}
+                      onPress={() => navigation.setParams({ categoryId: cat.id, categorySlug: undefined })}
+                      style={[styles.catChip, active && styles.catChipActive]}
+                    >
+                      <Icon name={categoryIcon(cat.name)} size={14} color={active ? colors.primary : '#1E1B4B'} />
+                      <Text style={[styles.catChipText, active && styles.catChipTextActive]}>{cat.name}</Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            ) : null}
+          </>
         ) : null}
       </View>
 
@@ -216,34 +264,66 @@ export function ShopScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
+  safe: { flex: 1, backgroundColor: '#F6F4FA' },
   headerBlock: {
-    backgroundColor: colors.surface,
+    backgroundColor: '#F3F0FA',
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: '#E8E3F3',
+    paddingBottom: 12,
+  },
+  topBrandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 14,
+    paddingTop: 8,
     paddingBottom: 10,
   },
-  headerRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingTop: 10, paddingBottom: 10, gap: 8 },
+  brandLeft: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 },
+  brandLogoBox: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  brandTextWrap: { flex: 1 },
+  brandTitle: { fontSize: 18, fontWeight: '900', color: '#1E1B4B', lineHeight: 21 },
+  brandSub: { fontSize: 11.5, fontWeight: '600', color: '#475569' },
+  brandActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  headerRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingBottom: 6, gap: 10 },
   searchWrap: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: colors.primarySubtle,
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    height: 42,
+    borderColor: '#E5E7EB',
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    height: 44,
   },
   search: { flex: 1, fontSize: 14, color: colors.text, paddingVertical: 0 },
+  filterToggleBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#1E1B4B',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  filterToggleBtnActive: { backgroundColor: '#1E1B4B' },
   headerIconBtn: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: colors.primarySubtle,
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: '#E5E7EB',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -254,27 +334,44 @@ const styles = StyleSheet.create({
     minWidth: 18,
     height: 18,
     borderRadius: 9,
-    backgroundColor: colors.primary,
+    backgroundColor: '#EF4444',
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 4,
   },
   badgeText: { color: '#fff', fontSize: 10, fontWeight: '800' },
-  filterRow: { flexGrow: 0, marginTop: 6 },
+  filterRow: { flexGrow: 0, marginTop: 8 },
   filterContent: { paddingHorizontal: 14, gap: 8, alignItems: 'center' },
   chip: {
-    height: 34,
+    height: 36,
     paddingHorizontal: 14,
     borderRadius: 999,
-    backgroundColor: colors.surface,
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: '#E5E7EB',
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 6,
   },
   chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
-  chipTextActive: { color: '#fff' },
+  chipText: { color: '#1E1B4B', fontSize: 12.5, fontWeight: '700' },
+  chipTextActive: { color: '#FFFFFF' },
+  catChip: {
+    height: 36,
+    paddingHorizontal: 14,
+    borderRadius: 999,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  catChipActive: { borderColor: colors.primary, borderWidth: 1.5, backgroundColor: '#FFFFFF' },
+  catChipText: { color: '#1E1B4B', fontSize: 12.5, fontWeight: '700' },
+  catChipTextActive: { color: colors.primary },
   clearChip: { backgroundColor: colors.primaryTint, borderColor: colors.primary },
   clearChipText: { color: colors.primary, fontSize: 12, fontWeight: '700' },
   listContent: { paddingHorizontal: 12, paddingTop: 12, paddingBottom: 24 },
