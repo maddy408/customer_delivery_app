@@ -189,19 +189,24 @@ export function HomeScreen() {
         <View style={styles.topBar}>
           <View style={styles.header}>
             <View style={styles.brandRow}>
-              <View style={styles.brandAvatar}>
-                <Text style={styles.brandAvatarText}>{storeName.charAt(0).toUpperCase()}</Text>
+              <View style={styles.brandLogoBox}>
+                <Icon name="shopping-cart" size={20} color="#1E1B4B" />
               </View>
-              <Text style={styles.brand} numberOfLines={1}>
-                {storeName}
-              </Text>
+              <View style={styles.brandTextWrap}>
+                <Text style={styles.brand} numberOfLines={1}>
+                  {storeName}
+                </Text>
+                <Text style={styles.brandSub} numberOfLines={1}>
+                  Super Market
+                </Text>
+              </View>
             </View>
             <View style={styles.headerIcons}>
               <Pressable style={styles.iconBtn} onPress={() => navigation.navigate('Wishlist')}>
-                <Icon name="heart" size={18} color={colors.text} />
+                <Icon name="heart" size={18} color="#1E1B4B" />
               </Pressable>
               <Pressable style={styles.iconBtn} onPress={() => navigation.navigate('Notifications')}>
-                <Icon name="bell" size={18} color={colors.text} />
+                <Icon name="bell" size={18} color="#1E1B4B" />
                 {unreadCount > 0 ? (
                   <PulseBadge style={styles.unreadDot}>
                     <Text style={styles.unreadDotText}>{unreadCount > 9 ? '9+' : unreadCount}</Text>
@@ -209,7 +214,7 @@ export function HomeScreen() {
                 ) : null}
               </Pressable>
               <Pressable style={styles.iconBtn} onPress={() => navigation.navigate('Cart')}>
-                <Icon name="shopping-cart" size={18} color={colors.text} />
+                <Icon name="shopping-cart" size={18} color="#1E1B4B" />
                 {cart.item_count > 0 ? (
                   <PulseBadge style={styles.unreadDot}>
                     <Text style={styles.unreadDotText}>{cart.item_count > 9 ? '9+' : cart.item_count}</Text>
@@ -225,13 +230,13 @@ export function HomeScreen() {
           </Pressable>
 
           <Pressable style={styles.deliveryBanner} onPress={() => setPincodeModalVisible(true)}>
-            <Icon name="map-pin" size={13} color={colors.primaryDark} />
+            <Icon name="map-pin" size={13} color={colors.primary} />
             <Text style={styles.deliveryBannerText} numberOfLines={1}>
               {deliveryLocation?.serviceable
                 ? `Delivering to ${deliveryLocation.location || deliveryLocation.area || deliveryLocation.pincode} (${deliveryLocation.pincode})`
                 : 'Add delivery location to check availability'}
             </Text>
-            <Icon name="chevron-down" size={14} color={colors.primaryDark} />
+            <Icon name="chevron-down" size={14} color={colors.primary} />
           </Pressable>
         </View>
 
@@ -398,48 +403,60 @@ function ProductRail({
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
+  safe: { flex: 1, backgroundColor: '#F6F4FA' },
   topBar: {
-    backgroundColor: colors.surface,
-    paddingBottom: 10,
+    backgroundColor: '#F3F0FA',
+    paddingBottom: 12,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: '#E8E3F3',
   },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 10, paddingBottom: 8 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingTop: 8, paddingBottom: 10 },
   brandRow: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, marginRight: 8 },
-  brandAvatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  brandAvatarText: { color: '#fff', fontSize: 16, fontWeight: '900' },
-  brand: { flex: 1, fontSize: 18, fontWeight: '800', color: colors.text },
+  brandLogoBox: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  brandTextWrap: { flex: 1 },
+  brand: { fontSize: 18, fontWeight: '900', color: '#1E1B4B', lineHeight: 21 },
+  brandSub: { fontSize: 11.5, fontWeight: '600', color: '#475569' },
   headerIcons: { flexDirection: 'row', gap: 8 },
   iconBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: colors.primarySubtle,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
     alignItems: 'center',
     justifyContent: 'center',
   },
   icon: { fontSize: 16 },
   searchBar: {
-    marginHorizontal: 16,
+    marginHorizontal: 14,
     marginTop: 2,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    height: 42,
+    height: 44,
     paddingHorizontal: 14,
-    borderRadius: 8,
-    backgroundColor: colors.surface,
+    borderRadius: 999,
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#D1D5DB',
+    borderColor: '#E5E7EB',
   },
   searchIcon: { fontSize: 14 },
-  searchPlaceholder: { fontSize: 13, color: colors.textMuted, flex: 1 },
+  searchPlaceholder: { fontSize: 13.5, color: colors.textMuted, flex: 1 },
   unreadDot: {
     position: 'absolute',
     top: -4,
     right: -4,
-    backgroundColor: colors.primary,
+    backgroundColor: '#EF4444',
     borderRadius: 999,
     minWidth: 18,
     height: 18,
@@ -449,50 +466,53 @@ const styles = StyleSheet.create({
   },
   unreadDotText: { color: '#fff', fontSize: 10, fontWeight: '800' },
   deliveryBanner: {
-    marginHorizontal: 16,
+    marginHorizontal: 14,
     marginTop: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    borderRadius: 8,
-    backgroundColor: colors.primaryTint,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 999,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E8E3F3',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
   },
-  deliveryBannerText: { fontSize: 12, fontWeight: '600', color: colors.primaryDark, flex: 1 },
+  deliveryBannerText: { fontSize: 12.5, fontWeight: '600', color: '#1E1B4B', flex: 1 },
   promoCardsWrap: { marginTop: 14 },
-  promoCardsRow: { paddingHorizontal: 16, gap: 12 },
+  promoCardsRow: { paddingHorizontal: 14, gap: 12 },
   promoCard: {
     width: 248,
-    borderRadius: 14,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: '#E8E3F3',
     padding: 14,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 10,
+    elevation: 1,
   },
   promoCardBody: { flex: 1, alignItems: 'flex-start' },
-  promoCardTitle: { fontSize: 16, fontWeight: '800', color: colors.text },
+  promoCardTitle: { fontSize: 16, fontWeight: '800', color: '#1E1B4B' },
   promoCardSub: { fontSize: 12, color: colors.textMuted, marginTop: 4 },
-  promoCardBtn: { marginTop: 10, backgroundColor: colors.primary, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8 },
+  promoCardBtn: { marginTop: 10, backgroundColor: colors.primary, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 999 },
   promoCardBtnText: { color: '#fff', fontSize: 12, fontWeight: '700' },
-  promoCardImg: { width: 76, height: 76 },
-  section: { marginTop: 18, backgroundColor: colors.surface, paddingVertical: 6 },
-  sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, marginBottom: 10 },
-  sectionTitle: { fontSize: 17, fontWeight: '800', color: colors.text, paddingHorizontal: 16, marginBottom: 10 },
+  promoCardImg: { width: 76, height: 76, borderRadius: 10 },
+  section: { marginTop: 14, backgroundColor: '#FFFFFF', paddingVertical: 12 },
+  sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, marginBottom: 10 },
+  sectionTitle: { fontSize: 17, fontWeight: '800', color: '#1E1B4B', paddingHorizontal: 14, marginBottom: 10 },
   seeAll: { fontSize: 13, fontWeight: '700', color: colors.primary, marginBottom: 10 },
-  categoryRow: { paddingHorizontal: 16, gap: 14 },
-  categoryChip: { alignItems: 'center', width: 74 },
+  categoryRow: { paddingHorizontal: 14, gap: 14 },
+  categoryChip: { alignItems: 'center', width: 76 },
   categoryImageWrap: {
-    width: 66,
-    height: 66,
-    borderRadius: 33,
-    backgroundColor: colors.primaryTint,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 8,
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    backgroundColor: '#F3F0FA',
+    borderWidth: 1.5,
+    borderColor: '#E8E3F3',
+    padding: 4,
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',

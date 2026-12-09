@@ -1,9 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
+  StatusBar,
   StyleSheet,
   Text,
   TextInput,
@@ -13,12 +16,12 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { GoogleSignin, statusCodes } from '@react-native-google-signin/google-signin';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import Icon from 'react-native-vector-icons/Feather';
+import FeatherIcon from 'react-native-vector-icons/Feather';
+import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useAuth } from '../store/AuthContext';
 import { sendOtp } from '../api/auth';
 import { getApiErrorMessage } from '../api/client';
-import { AppButton, ErrorBanner } from '../components/common';
-import { colors } from '../config/theme';
+import { ErrorBanner } from '../components/common';
 import { env } from '../config/env';
 import type { RootStackParamList } from '../navigation/types';
 
@@ -27,6 +30,50 @@ type LoginRoute = RouteProp<RootStackParamList, 'Login'>;
 type LoginMode = 'password' | 'otp';
 
 const PHONE_REGEX = /^[6-9]\d{9}$/;
+
+const CLAY = {
+  bg: '#FBF4EE',
+  card: '#FDF7F1',
+  cardHighlight: '#FFFFFF',
+  cardShade: '#E9DDD1',
+  pillBg: '#FFFFFF',
+  pillShade: '#EDE1D6',
+  recessedBg: '#F2E7DC',
+  purple: '#9472CE',
+  purpleLight: '#B69BE8',
+  purpleDark: '#7351AE',
+  purpleText: '#7D5BB5',
+  heartPink: '#F28599',
+  sparkGold: '#F4C34E',
+  text: '#3F3647',
+  textMuted: '#7E7484',
+  placeholder: '#9D93A3',
+  divider: '#E5D8CC',
+  shadowWarm: '#B89E8B',
+};
+
+function SparkRays({ side }: { side: 'left' | 'right' }) {
+  const isLeft = side === 'left';
+  return (
+    <View style={[styles.sparkGroup, isLeft ? styles.sparkLeft : styles.sparkRight]}>
+      <View
+        style={[
+          styles.sparkRay,
+          styles.sparkRayShort,
+          { transform: [{ rotate: isLeft ? '26deg' : '-26deg' }] },
+        ]}
+      />
+      <View style={[styles.sparkRay, styles.sparkRayLong]} />
+      <View
+        style={[
+          styles.sparkRay,
+          styles.sparkRayShort,
+          { transform: [{ rotate: isLeft ? '-26deg' : '26deg' }] },
+        ]}
+      />
+    </View>
+  );
+}
 
 export function LoginScreen() {
   const navigation = useNavigation<Nav>();
@@ -185,53 +232,113 @@ export function LoginScreen() {
     navigation.navigate('Policy', { slug, title });
   }
 
+  const primaryLabel =
+    mode === 'password' ? 'Login' : otpSent ? 'Verify & Login' : 'Send OTP';
+  const primaryAction =
+    mode === 'password'
+      ? handlePasswordLogin
+      : otpSent
+      ? handleVerifyAndLogin
+      : handleSendOtp;
+
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <StatusBar barStyle="dark-content" />
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
         <ScrollView
-          contentContainerStyle={[styles.scroll, { paddingBottom: Math.max(24, insets.bottom + 16) }]}
+          contentContainerStyle={[
+            styles.scroll,
+            { paddingBottom: Math.max(24, insets.bottom + 16) },
+          ]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
+          {/* Top Clay Heart & Welcome Title */}
           <View style={styles.heroHeader}>
-            <View style={styles.brandBadge}>
-              <Icon name="shopping-bag" size={24} color="#FFFFFF" />
+            <View style={styles.heartWrap}>
+              <Ionicons name="heart" size={22} color={CLAY.heartPink} />
             </View>
-            <Text style={styles.brand}>Shop with Adams</Text>
-            <Text style={styles.subtitle}>Welcome back! Sign in to continue shopping</Text>
+
+            <View style={styles.titleRow}>
+              <SparkRays side="left" />
+              <Text style={styles.title}>Welcome Back</Text>
+              <SparkRays side="right" />
+            </View>
+
+            <Text style={styles.subtitle}>Login to continue your journey</Text>
           </View>
 
-          <View style={styles.card}>
+          {/* 3D Clay Character */}
+          <View style={styles.characterWrap}>
+            <Image
+              source={require('../assets/clay-login-hero.jpg')}
+              style={styles.characterImage}
+              resizeMode="contain"
+            />
+          </View>
+
+          {/* Elevated Clay Login Card */}
+          <View style={styles.clayCard}>
+            {/* Recessed Clay Mode Toggle */}
             <View style={styles.modeTabs}>
               <Pressable
                 style={[styles.modeTab, mode === 'password' && styles.modeTabActive]}
                 onPress={() => switchMode('password')}
               >
-                <Icon name="lock" size={14} color={mode === 'password' ? colors.primaryDark : colors.textMuted} />
-                <Text style={[styles.modeTabText, mode === 'password' && styles.modeTabTextActive]}>Password</Text>
+                <FeatherIcon
+                  name="lock"
+                  size={13}
+                  color={mode === 'password' ? CLAY.purpleDark : CLAY.textMuted}
+                />
+                <Text
+                  style={[
+                    styles.modeTabText,
+                    mode === 'password' && styles.modeTabTextActive,
+                  ]}
+                >
+                  Password
+                </Text>
               </Pressable>
+
               <Pressable
                 style={[styles.modeTab, mode === 'otp' && styles.modeTabActive]}
                 onPress={() => switchMode('otp')}
               >
-                <Icon name="smartphone" size={14} color={mode === 'otp' ? colors.primaryDark : colors.textMuted} />
-                <Text style={[styles.modeTabText, mode === 'otp' && styles.modeTabTextActive]}>Mobile OTP</Text>
+                <FeatherIcon
+                  name="smartphone"
+                  size={13}
+                  color={mode === 'otp' ? CLAY.purpleDark : CLAY.textMuted}
+                />
+                <Text
+                  style={[
+                    styles.modeTabText,
+                    mode === 'otp' && styles.modeTabTextActive,
+                  ]}
+                >
+                  Mobile OTP
+                </Text>
               </Pressable>
             </View>
 
             {error ? <ErrorBanner message={error} /> : null}
 
-            <View style={styles.field}>
-              <Text style={styles.label}>Mobile Number</Text>
-              <View style={styles.inputWrap}>
+            {/* Mobile Number Clay Input */}
+            <View style={styles.inputRow}>
+              <View style={styles.clayIconBadge}>
+                <Ionicons name="person" size={20} color="#FFFFFF" />
+              </View>
+              <View style={styles.clayInputPill}>
                 <Text style={styles.prefix}>+91</Text>
                 <View style={styles.prefixDivider} />
                 <TextInput
                   style={styles.inputInner}
                   value={phone}
                   onChangeText={setPhone}
-                  placeholder="10-digit mobile number"
-                  placeholderTextColor={colors.textMuted}
+                  placeholder="Mobile Number"
+                  placeholderTextColor={CLAY.placeholder}
                   keyboardType="phone-pad"
                   maxLength={10}
                   editable={mode === 'password' || !otpSent}
@@ -250,18 +357,20 @@ export function LoginScreen() {
               </View>
             </View>
 
+            {/* Password or OTP Clay Input */}
             {mode === 'password' ? (
               <>
-                <View style={styles.field}>
-                  <Text style={styles.label}>Password</Text>
-                  <View style={styles.inputWrap}>
-                    <Icon name="lock" size={16} color={colors.textMuted} style={styles.leadingIcon} />
+                <View style={styles.inputRow}>
+                  <View style={styles.clayIconBadge}>
+                    <Ionicons name="lock-closed" size={19} color="#FFFFFF" />
+                  </View>
+                  <View style={styles.clayInputPill}>
                     <TextInput
                       style={styles.inputInner}
                       value={password}
                       onChangeText={setPassword}
-                      placeholder="Enter your password"
-                      placeholderTextColor={colors.textMuted}
+                      placeholder="Password"
+                      placeholderTextColor={CLAY.placeholder}
                       secureTextEntry={!showPassword}
                       autoCapitalize="none"
                       autoCorrect={false}
@@ -272,79 +381,128 @@ export function LoginScreen() {
                       accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
                       style={styles.eyeBtn}
                     >
-                      <Icon name={showPassword ? 'eye-off' : 'eye'} size={18} color={colors.textMuted} />
+                      <FeatherIcon
+                        name={showPassword ? 'eye-off' : 'eye'}
+                        size={18}
+                        color={CLAY.textMuted}
+                      />
                     </Pressable>
                   </View>
                 </View>
 
-                <AppButton label="Log In" onPress={handlePasswordLogin} loading={submitting} style={styles.submit} />
+                <Pressable
+                  onPress={() => switchMode('otp')}
+                  hitSlop={8}
+                  style={styles.forgotWrap}
+                >
+                  <Text style={styles.forgotText}>Forgot Password? Login via OTP</Text>
+                </Pressable>
               </>
-            ) : (
+            ) : otpSent ? (
               <>
-                {otpSent ? (
-                  <View style={styles.field}>
-                    <Text style={styles.label}>Enter OTP</Text>
-                    <View style={styles.inputWrap}>
-                      <Icon name="key" size={16} color={colors.textMuted} style={styles.leadingIcon} />
-                      <TextInput
-                        style={styles.inputInner}
-                        value={otp}
-                        onChangeText={setOtp}
-                        placeholder="6-digit OTP"
-                        placeholderTextColor={colors.textMuted}
-                        keyboardType="number-pad"
-                        maxLength={6}
-                      />
-                    </View>
-                    <Text
-                      style={[styles.resend, cooldown > 0 && styles.resendDisabled]}
-                      onPress={cooldown > 0 ? undefined : handleSendOtp}
-                    >
-                      {cooldown > 0 ? `Resend OTP in ${cooldown}s` : 'Resend OTP'}
-                    </Text>
+                <View style={styles.inputRow}>
+                  <View style={styles.clayIconBadge}>
+                    <Ionicons name="key" size={19} color="#FFFFFF" />
                   </View>
-                ) : null}
+                  <View style={styles.clayInputPill}>
+                    <TextInput
+                      style={styles.inputInner}
+                      value={otp}
+                      onChangeText={setOtp}
+                      placeholder="Enter 6-digit OTP"
+                      placeholderTextColor={CLAY.placeholder}
+                      keyboardType="number-pad"
+                      maxLength={6}
+                    />
+                  </View>
+                </View>
 
-                <AppButton
-                  label={otpSent ? 'Verify & Log In' : 'Send OTP'}
-                  onPress={otpSent ? handleVerifyAndLogin : handleSendOtp}
-                  loading={submitting}
-                  style={styles.submit}
-                />
+                <Pressable
+                  onPress={cooldown > 0 ? undefined : handleSendOtp}
+                  disabled={cooldown > 0}
+                  style={styles.forgotWrap}
+                >
+                  <Text style={[styles.forgotText, cooldown > 0 && styles.resendDisabled]}>
+                    {cooldown > 0 ? `Resend OTP in ${cooldown}s` : 'Resend OTP'}
+                  </Text>
+                </Pressable>
               </>
-            )}
+            ) : null}
 
+            {/* Primary Puffy Clay Login Button */}
+            <Pressable
+              onPress={primaryAction}
+              disabled={submitting}
+              style={({ pressed }) => [
+                styles.clayLoginBtn,
+                pressed && styles.clayLoginBtnPressed,
+                submitting && styles.clayBtnDisabled,
+              ]}
+            >
+              {submitting ? (
+                <ActivityIndicator color="#FFFFFF" size="small" />
+              ) : (
+                <Text style={styles.clayLoginText}>{primaryLabel}</Text>
+              )}
+            </Pressable>
+
+            {/* Divider */}
             <View style={styles.dividerRow}>
               <View style={styles.dividerLine} />
-              <Text style={styles.dividerText}>OR</Text>
+              <Text style={styles.dividerText}>or continue with</Text>
               <View style={styles.dividerLine} />
             </View>
 
-            <AppButton
-              label="Continue with Google"
-              variant="outline"
-              onPress={handleGoogleLogin}
-              loading={googleSubmitting}
-            />
+            {/* Circular Clay Google Button */}
+            <View style={styles.socialRow}>
+              <Pressable
+                onPress={handleGoogleLogin}
+                disabled={googleSubmitting}
+                accessibilityLabel="Continue with Google"
+                style={({ pressed }) => [
+                  styles.socialClayCircle,
+                  pressed && styles.socialClayCirclePressed,
+                ]}
+              >
+                {googleSubmitting ? (
+                  <ActivityIndicator size="small" color={CLAY.purpleDark} />
+                ) : (
+                  <Text style={styles.googleG}>
+                    <Text style={{ color: '#4285F4' }}>G</Text>
+                  </Text>
+                )}
+              </Pressable>
+            </View>
+
+            {/* Sign Up Prompt */}
+            <Text style={styles.registerPrompt}>
+              Don't have an account?{' '}
+              <Text style={styles.signUpLink} onPress={() => navigation.navigate('Register')}>
+                Sign Up
+              </Text>
+            </Text>
           </View>
 
-          <Text style={styles.registerPrompt}>
-            New to Shop with Adams?{' '}
-            <Text style={styles.link} onPress={() => navigation.navigate('Register')}>
-              Create an account
-            </Text>
-          </Text>
-
+          {/* Policy Footer */}
           <View style={styles.policyRow}>
-            <Text style={styles.policyLink} onPress={() => openPolicy('privacy-policy', 'Privacy Policy')}>
+            <Text
+              style={styles.policyLink}
+              onPress={() => openPolicy('privacy-policy', 'Privacy Policy')}
+            >
               Privacy Policy
             </Text>
             <Text style={styles.policyDot}>·</Text>
-            <Text style={styles.policyLink} onPress={() => openPolicy('refund-policy', 'Refund Policy')}>
+            <Text
+              style={styles.policyLink}
+              onPress={() => openPolicy('refund-policy', 'Refund Policy')}
+            >
               Refund Policy
             </Text>
             <Text style={styles.policyDot}>·</Text>
-            <Text style={styles.policyLink} onPress={() => openPolicy('terms-and-conditions', 'Terms & Conditions')}>
+            <Text
+              style={styles.policyLink}
+              onPress={() => openPolicy('terms-and-conditions', 'Terms & Conditions')}
+            >
               Terms & Conditions
             </Text>
           </View>
@@ -355,34 +513,108 @@ export function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
-  flex: { flex: 1 },
-  scroll: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 18, paddingTop: 20 },
-  heroHeader: { alignItems: 'center', marginBottom: 20 },
-  brandBadge: {
-    width: 54,
-    height: 54,
-    borderRadius: 16,
-    backgroundColor: colors.primary,
+  safe: {
+    flex: 1,
+    backgroundColor: CLAY.bg,
+  },
+  flex: {
+    flex: 1,
+  },
+  scroll: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    paddingHorizontal: 20,
+    paddingTop: 12,
+  },
+  heroHeader: {
+    alignItems: 'center',
+    marginBottom: 2,
+  },
+  heartWrap: {
+    marginBottom: 4,
+    shadowColor: CLAY.heartPink,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.35,
+    shadowRadius: 5,
+    elevation: 4,
+  },
+  titleRow: {
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 12,
+    gap: 10,
   },
-  brand: { fontSize: 24, fontWeight: '800', color: colors.text, textAlign: 'center' },
-  subtitle: { fontSize: 13.5, color: colors.textMuted, textAlign: 'center', marginTop: 4 },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: 20,
-    padding: 18,
-    borderWidth: 1,
-    borderColor: colors.border,
+  title: {
+    fontSize: 30,
+    fontWeight: '900',
+    color: CLAY.purpleText,
+    letterSpacing: -0.4,
+    textShadowColor: 'rgba(115, 81, 174, 0.18)',
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 3,
+  },
+  sparkGroup: {
+    gap: 4,
+    justifyContent: 'center',
+  },
+  sparkLeft: {
+    alignItems: 'flex-end',
+  },
+  sparkRight: {
+    alignItems: 'flex-start',
+  },
+  sparkRay: {
+    height: 4,
+    borderRadius: 3,
+    backgroundColor: CLAY.sparkGold,
+  },
+  sparkRayShort: {
+    width: 11,
+  },
+  sparkRayLong: {
+    width: 15,
+  },
+  subtitle: {
+    fontSize: 13.5,
+    fontWeight: '500',
+    color: CLAY.textMuted,
+    marginTop: 4,
+    textAlign: 'center',
+  },
+  characterWrap: {
+    alignItems: 'center',
+    marginTop: 2,
+    marginBottom: -16,
+    zIndex: 1,
+  },
+  characterImage: {
+    width: 184,
+    height: 184,
+  },
+  clayCard: {
+    zIndex: 2,
+    backgroundColor: CLAY.card,
+    borderRadius: 30,
+    paddingHorizontal: 18,
+    paddingTop: 18,
+    paddingBottom: 22,
+    borderWidth: 2,
+    borderTopColor: CLAY.cardHighlight,
+    borderLeftColor: CLAY.cardHighlight,
+    borderRightColor: CLAY.cardShade,
+    borderBottomColor: CLAY.cardShade,
+    shadowColor: CLAY.shadowWarm,
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.24,
+    shadowRadius: 18,
+    elevation: 10,
   },
   modeTabs: {
     flexDirection: 'row',
-    backgroundColor: colors.background,
-    borderRadius: 12,
+    backgroundColor: CLAY.recessedBg,
+    borderRadius: 18,
     padding: 4,
-    marginBottom: 18,
+    marginBottom: 16,
     gap: 6,
   },
   modeTab: {
@@ -391,48 +623,226 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingVertical: 10,
-    borderRadius: 9,
+    paddingVertical: 8,
+    borderRadius: 14,
   },
   modeTabActive: {
-    backgroundColor: colors.surface,
+    backgroundColor: CLAY.pillBg,
     borderWidth: 1,
-    borderColor: colors.primarySubtle,
+    borderTopColor: '#FFFFFF',
+    borderLeftColor: '#FFFFFF',
+    borderRightColor: CLAY.pillShade,
+    borderBottomColor: CLAY.pillShade,
+    shadowColor: CLAY.shadowWarm,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.16,
+    shadowRadius: 5,
+    elevation: 3,
   },
-  modeTabText: { fontSize: 13, fontWeight: '600', color: colors.textMuted },
-  modeTabTextActive: { color: colors.primaryDark, fontWeight: '700' },
-  field: { marginBottom: 15 },
-  label: { fontSize: 13, fontWeight: '600', color: colors.text, marginBottom: 6 },
-  inputWrap: {
+  modeTabText: {
+    fontSize: 12.5,
+    fontWeight: '600',
+    color: CLAY.textMuted,
+  },
+  modeTabTextActive: {
+    color: CLAY.purpleDark,
+    fontWeight: '800',
+  },
+  inputRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-    backgroundColor: colors.background,
-    paddingHorizontal: 12,
-    minHeight: 48,
+    marginBottom: 14,
   },
-  prefix: { fontSize: 14, fontWeight: '700', color: colors.text },
-  prefixDivider: { width: 1, height: 20, backgroundColor: colors.border, marginHorizontal: 10 },
-  leadingIcon: { marginRight: 10 },
+  clayIconBadge: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: CLAY.purple,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 3,
+    marginRight: -22,
+    borderTopWidth: 2,
+    borderLeftWidth: 1.5,
+    borderRightWidth: 1,
+    borderBottomWidth: 2.5,
+    borderTopColor: CLAY.purpleLight,
+    borderLeftColor: CLAY.purpleLight,
+    borderRightColor: CLAY.purpleDark,
+    borderBottomColor: CLAY.purpleDark,
+    shadowColor: CLAY.purpleDark,
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.3,
+    shadowRadius: 7,
+    elevation: 6,
+  },
+  clayInputPill: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: CLAY.pillBg,
+    borderRadius: 26,
+    minHeight: 50,
+    paddingLeft: 32,
+    paddingRight: 14,
+    borderWidth: 1.5,
+    borderTopColor: '#FFFFFF',
+    borderLeftColor: '#FFFFFF',
+    borderRightColor: CLAY.pillShade,
+    borderBottomColor: CLAY.pillShade,
+    shadowColor: CLAY.shadowWarm,
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.16,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  prefix: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: CLAY.text,
+  },
+  prefixDivider: {
+    width: 1,
+    height: 18,
+    backgroundColor: CLAY.divider,
+    marginHorizontal: 8,
+  },
   inputInner: {
     flex: 1,
-    fontSize: 15,
-    color: colors.text,
+    fontSize: 14.5,
+    color: CLAY.text,
     paddingVertical: 11,
   },
-  eyeBtn: { paddingLeft: 10, paddingVertical: 6 },
-  changeText: { fontSize: 12, fontWeight: '700', color: colors.primary, paddingLeft: 8 },
-  resend: { fontSize: 12, color: colors.primary, fontWeight: '700', marginTop: 8, textAlign: 'right' },
-  resendDisabled: { color: colors.textMuted },
-  submit: { marginTop: 4, marginBottom: 16 },
-  dividerRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 16 },
-  dividerLine: { flex: 1, height: 1, backgroundColor: colors.border },
-  dividerText: { marginHorizontal: 12, color: colors.textMuted, fontSize: 11.5, fontWeight: '700' },
-  registerPrompt: { textAlign: 'center', marginTop: 22, fontSize: 13.5, color: colors.textMuted },
-  link: { color: colors.primary, fontWeight: '700' },
-  policyRow: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', marginTop: 18 },
-  policyLink: { fontSize: 11.5, color: colors.textMuted, textDecorationLine: 'underline' },
-  policyDot: { fontSize: 11.5, color: colors.textMuted, marginHorizontal: 6 },
+  eyeBtn: {
+    paddingLeft: 8,
+    paddingVertical: 6,
+  },
+  changeText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: CLAY.purpleText,
+    paddingLeft: 8,
+  },
+  forgotWrap: {
+    alignSelf: 'flex-end',
+    marginTop: -4,
+    marginBottom: 14,
+  },
+  forgotText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: CLAY.purpleText,
+  },
+  resendDisabled: {
+    color: CLAY.textMuted,
+  },
+  clayLoginBtn: {
+    height: 54,
+    borderRadius: 27,
+    backgroundColor: CLAY.purple,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 2,
+    borderTopWidth: 2,
+    borderLeftWidth: 1.5,
+    borderRightWidth: 1.5,
+    borderBottomWidth: 3.5,
+    borderTopColor: CLAY.purpleLight,
+    borderLeftColor: CLAY.purpleLight,
+    borderRightColor: CLAY.purpleDark,
+    borderBottomColor: CLAY.purpleDark,
+    shadowColor: CLAY.purpleDark,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.34,
+    shadowRadius: 12,
+    elevation: 8,
+  },
+  clayLoginBtnPressed: {
+    transform: [{ scale: 0.985 }],
+    shadowOpacity: 0.2,
+  },
+  clayBtnDisabled: {
+    opacity: 0.65,
+  },
+  clayLoginText: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '800',
+    letterSpacing: 0.3,
+  },
+  dividerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 18,
+    marginBottom: 14,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: CLAY.divider,
+  },
+  dividerText: {
+    marginHorizontal: 12,
+    fontSize: 12,
+    fontWeight: '600',
+    color: CLAY.textMuted,
+  },
+  socialRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 18,
+    marginBottom: 16,
+  },
+  socialClayCircle: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1.5,
+    borderTopColor: '#FFFFFF',
+    borderLeftColor: '#FFFFFF',
+    borderRightColor: CLAY.pillShade,
+    borderBottomColor: CLAY.pillShade,
+    shadowColor: CLAY.shadowWarm,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.22,
+    shadowRadius: 8,
+    elevation: 5,
+  },
+  socialClayCirclePressed: {
+    transform: [{ scale: 0.95 }],
+  },
+  googleG: {
+    fontSize: 23,
+    fontWeight: '900',
+  },
+  registerPrompt: {
+    textAlign: 'center',
+    fontSize: 13,
+    color: CLAY.textMuted,
+    fontWeight: '500',
+  },
+  signUpLink: {
+    color: CLAY.purpleText,
+    fontWeight: '800',
+  },
+  policyRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    flexWrap: 'wrap',
+    marginTop: 16,
+  },
+  policyLink: {
+    fontSize: 11.5,
+    color: CLAY.textMuted,
+    textDecorationLine: 'underline',
+  },
+  policyDot: {
+    fontSize: 11.5,
+    color: CLAY.textMuted,
+    marginHorizontal: 6,
+  },
 });
