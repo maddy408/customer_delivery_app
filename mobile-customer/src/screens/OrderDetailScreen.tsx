@@ -1,12 +1,9 @@
 import React, { useCallback, useState } from 'react';
-import { Image, KeyboardAvoidingView, Linking, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Linking, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import Icon from 'react-native-vector-icons/Feather';
+import { useFocusEffect, useRoute, type RouteProp } from '@react-navigation/native';
 import * as ordersApi from '../api/orders';
-import { fetchProductImagesMap } from '../api/catalog';
-import { getApiErrorMessage, resolveImageUrl } from '../api/client';
+import { getApiErrorMessage } from '../api/client';
 import { AppButton, ErrorBanner, LoadingView } from '../components/common';
 import { colors, getStatusColor } from '../config/theme';
 import { formatCurrency, formatDateTime, formatStatusLabel } from '../utils/formatters';
@@ -14,7 +11,6 @@ import type { RootStackParamList } from '../navigation/types';
 import type { OrderDetail, OrderItemLine } from '../types/order';
 
 type DetailRoute = RouteProp<RootStackParamList, 'OrderDetail'>;
-type Nav = NativeStackNavigationProp<RootStackParamList>;
 
 const CANCELLABLE_STATUSES = ['PENDING', 'CONFIRMED'];
 
@@ -34,10 +30,8 @@ const RETURN_CONDITIONS = ['Unopened / Sealed', 'Opened but unused', 'Damaged / 
 
 export function OrderDetailScreen() {
   const insets = useSafeAreaInsets();
-  const navigation = useNavigation<Nav>();
   const { params } = useRoute<DetailRoute>();
   const [order, setOrder] = useState<OrderDetail | null>(null);
-  const [imageMap, setImageMap] = useState<Record<number, string>>({});
   const [delivery, setDelivery] = useState<Awaited<ReturnType<typeof ordersApi.fetchOrderDelivery>>>(null);
   const [returnData, setReturnData] = useState<ordersApi.OrderReturnRecord | null>(null);
   const [eligibility, setEligibility] = useState<ordersApi.ReturnEligibilityResponse | null>(null);
@@ -78,9 +72,6 @@ export function OrderDetailScreen() {
         setDelivery(deliveryData);
         setReturnData(retData);
         setEligibility(eligData);
-        fetchProductImagesMap(orderData.items.map(i => i.product_id))
-          .then(setImageMap)
-          .catch(() => {});
       } catch (err) {
         setError(getApiErrorMessage(err, 'Could not load this order.'));
       } finally {
@@ -260,46 +251,21 @@ export function OrderDetailScreen() {
         )}
 
         <View style={styles.card}>
-          <View style={styles.sectionHeaderRow}>
-            <Icon name="package" size={16} color={colors.primary} />
-            <Text style={styles.sectionTitle}>Items ({order.items.length})</Text>
-          </View>
-          {order.items.map((item, idx) => {
+          <Text style={styles.sectionTitle}>Items</Text>
+          {order.items.map(item => {
             const eligItem = eligibility?.items?.find(e => Number(e.order_item_id) === Number(item.id));
-            const thumbUri = resolveImageUrl(imageMap[item.product_id]);
-            const unitPrice = Number(item.unit_price || 0);
-            const mrp = Number(item.mrp || 0);
-            const isLast = idx === order.items.length - 1;
             return (
-              <View key={item.id} style={[styles.itemBlock, isLast && styles.itemBlockLast]}>
-                <Pressable style={styles.itemRow} onPress={() => navigation.navigate('ProductDetail', { id: item.product_id })}>
-                  {thumbUri ? (
-                    <Image source={{ uri: thumbUri }} style={styles.itemThumb} resizeMode="cover" />
-                  ) : (
-                    <View style={styles.itemThumbPlaceholder}>
-                      <Icon name="package" size={20} color={colors.primary} />
-                    </View>
-                  )}
-                  <View style={styles.itemInfo}>
-                    <Text style={styles.itemName} numberOfLines={2}>
-                      {item.product_name_snapshot}
-                    </Text>
-                    {item.variant_label_snapshot ? (
-                      <View style={styles.variantPill}>
-                        <Text style={styles.variantPillText}>{item.variant_label_snapshot}</Text>
-                      </View>
-                    ) : null}
-                    <View style={styles.itemMetaRow}>
-                      <Text style={styles.itemQty}>Qty: {item.quantity}</Text>
-                      <Text style={styles.itemUnit}>× {formatCurrency(unitPrice)}</Text>
-                      {mrp > unitPrice ? <Text style={styles.itemMrp}>{formatCurrency(mrp)}</Text> : null}
-                    </View>
-                  </View>
+              <View key={item.id} style={styles.itemBlock}>
+                <View style={styles.itemRow}>
+                  <Text style={styles.itemName} numberOfLines={2}>
+                    {item.product_name_snapshot}
+                    {item.variant_label_snapshot ? ` · ${item.variant_label_snapshot}` : ''}
+                  </Text>
+                  <Text style={styles.itemQty}>×{item.quantity}</Text>
                   <Text style={styles.itemPrice}>{formatCurrency(item.line_total)}</Text>
-                </Pressable>
+                </View>
                 {eligItem?.eligible ? (
                   <Pressable style={styles.returnItemBtn} onPress={() => openReturnModal(item, eligItem.remaining_qty)}>
-                    <Icon name="rotate-ccw" size={12} color={colors.primary} />
                     <Text style={styles.returnItemText}>Request Return</Text>
                   </Pressable>
                 ) : null}
@@ -509,57 +475,30 @@ function Row({ label, value, bold }: { label: string; value: string; bold?: bool
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#F6F4FA' },
-  scroll: { padding: 14, paddingBottom: 32 },
+  safe: { flex: 1, backgroundColor: colors.background },
+  scroll: { padding: 16, paddingBottom: 32 },
   successBanner: { backgroundColor: '#dcfce7', borderRadius: 10, padding: 12, marginBottom: 14 },
   successBannerText: { color: '#166534', fontSize: 13, fontWeight: '700' },
-  card: { backgroundColor: colors.surface, borderRadius: 16, padding: 16, marginBottom: 12, borderWidth: 1, borderColor: colors.border },
+  card: { backgroundColor: colors.surface, borderRadius: 14, padding: 16, marginBottom: 14, borderWidth: 1, borderColor: colors.border },
   headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   orderNo: { fontSize: 17, fontWeight: '800', color: colors.text },
   badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
   badgeText: { fontSize: 11, fontWeight: '700' },
-  meta: { fontSize: 12.5, color: colors.textMuted, marginTop: 4, lineHeight: 18 },
+  meta: { fontSize: 12, color: colors.textMuted, marginTop: 4, lineHeight: 18 },
   trackLink: { marginTop: 8, alignSelf: 'flex-start' },
   trackLinkText: { color: colors.primary, fontSize: 13, fontWeight: '700' },
-  sectionHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 10 },
-  sectionTitle: { fontSize: 15, fontWeight: '800', color: colors.text, marginBottom: 8 },
-  itemBlock: { paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.border },
-  itemBlockLast: { borderBottomWidth: 0, paddingBottom: 2 },
-  itemRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  itemThumb: { width: 62, height: 62, borderRadius: 12, backgroundColor: '#F3F0FA' },
-  itemThumbPlaceholder: {
-    width: 62,
-    height: 62,
-    borderRadius: 12,
-    backgroundColor: colors.primaryTint,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  itemInfo: { flex: 1 },
-  itemName: { fontSize: 13.5, fontWeight: '700', color: colors.text, lineHeight: 18 },
-  variantPill: {
-    alignSelf: 'flex-start',
-    backgroundColor: '#F3F0FA',
-    borderRadius: 999,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    marginTop: 4,
-  },
-  variantPillText: { fontSize: 11, fontWeight: '600', color: colors.primaryDark },
-  itemMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
-  itemQty: { fontSize: 12, fontWeight: '600', color: colors.textMuted },
-  itemUnit: { fontSize: 12, color: colors.textMuted },
-  itemMrp: { fontSize: 11, color: '#9CA3AF', textDecorationLine: 'line-through' },
-  itemPrice: { fontSize: 14.5, fontWeight: '800', color: colors.text },
+  sectionTitle: { fontSize: 14, fontWeight: '800', color: colors.text, marginBottom: 8 },
+  itemBlock: { paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: colors.border },
+  itemRow: { flexDirection: 'row', alignItems: 'center' },
+  itemName: { flex: 1, fontSize: 13, color: colors.text },
+  itemQty: { fontSize: 13, color: colors.textMuted, marginHorizontal: 10 },
+  itemPrice: { fontSize: 13, fontWeight: '700', color: colors.text },
   returnItemBtn: {
-    marginTop: 8,
+    marginTop: 6,
     alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
     paddingHorizontal: 10,
     paddingVertical: 5,
-    borderRadius: 999,
+    borderRadius: 6,
     backgroundColor: colors.primaryTint,
     borderWidth: 1,
     borderColor: colors.primary,

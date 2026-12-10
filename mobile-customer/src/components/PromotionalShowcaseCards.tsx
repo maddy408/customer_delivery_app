@@ -15,8 +15,8 @@ const NAMED_BASE_COLORS: Record<string, string> = {
   pink: '#db2777',
   orange: '#ea580c',
   teal: '#0d9488',
-  purple: '#7c3aed',
-  lavender: '#6d28d9',
+  purple: '#0E1C47',
+  lavender: '#243D91',
   green: '#059669',
   red: '#dc2626',
   indigo: '#4338ca',
@@ -25,7 +25,7 @@ const NAMED_BASE_COLORS: Record<string, string> = {
 
 function resolveCardColor(banner: Banner): string {
   const raw = (banner.background_color || banner.color_theme || '').trim().toLowerCase();
-  return NAMED_BASE_COLORS[raw] || (raw.startsWith('#') ? raw : '#7663B5');
+  return NAMED_BASE_COLORS[raw] || (raw.startsWith('#') ? raw : '#0E1C47');
 }
 
 export function PromotionalShowcaseCards({ banners = [] }: { banners: Banner[] }) {
@@ -44,7 +44,7 @@ export function PromotionalShowcaseCards({ banners = [] }: { banners: Banner[] }
         const bgColor = resolveCardColor(banner);
         const fgColor = banner.text_color || '#FFFFFF';
         const ctaBg = banner.button_bg_color || '#FFFFFF';
-        const ctaFg = banner.button_text_color || '#302844';
+        const ctaFg = banner.button_text_color || '#0E1C47';
         const imgUri = resolveImageUrl(banner.image_mobile_path || banner.image_desktop_path || banner.image_path);
         const dest = resolveBannerDestination(banner);
         const ctaLabel = (banner.cta_text || (dest ? 'Shop Now' : '')).replace(/\s*→\s*$/, '');

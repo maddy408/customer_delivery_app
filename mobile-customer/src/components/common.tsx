@@ -47,9 +47,9 @@ interface ButtonProps {
 
 export function AppButton({ label, onPress, disabled, loading, variant = 'primary', style }: ButtonProps) {
   const palette = {
-    primary: { bg: colors.primary, fg: '#fff', border: colors.primary },
-    secondary: { bg: '#f1f5f9', fg: colors.text, border: '#f1f5f9' },
-    danger: { bg: colors.danger, fg: '#fff', border: colors.danger },
+    primary: { bg: colors.navy, fg: '#FFFFFF', border: colors.navy },
+    secondary: { bg: colors.primaryTint, fg: colors.navy, border: colors.primaryTint },
+    danger: { bg: colors.danger, fg: '#FFFFFF', border: colors.danger },
     outline: { bg: 'transparent', fg: colors.primary, border: colors.primary },
   }[variant];
 
@@ -124,8 +124,8 @@ const styles = StyleSheet.create({
 });
 
 const buttonStyles = StyleSheet.create({
-  button: { paddingVertical: 13, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
-  label: { fontSize: 15, fontWeight: '700' },
+  button: { paddingVertical: 14, borderRadius: 999, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, paddingHorizontal: 20 },
+  label: { fontSize: 15, fontWeight: '800' },
 });
 
 const stepperStyles = StyleSheet.create({

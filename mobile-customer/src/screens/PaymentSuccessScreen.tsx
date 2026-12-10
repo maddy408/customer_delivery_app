@@ -42,31 +42,37 @@ export function PaymentSuccessScreen() {
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.content}>
+        <Text style={styles.brandMark}>
+          <Text style={{ color: colors.navy }}>Shop with </Text>
+          <Text style={{ color: colors.primary }}>Adams</Text>
+        </Text>
+
         <View style={styles.iconCircle}>
           <Text style={styles.icon}>✓</Text>
         </View>
-        <Text style={styles.title}>Order Placed!</Text>
-        <Text style={styles.subtitle}>Your order {order.order_no} has been confirmed.</Text>
+        <Text style={styles.title}>Order confirmed!</Text>
+        <Text style={styles.subtitle}>Thank you for shopping with us. Your order {order.order_no} has been confirmed.</Text>
 
         <View style={styles.card}>
-          <Row label="Order Number" value={order.order_no} />
-          <Row label="Payment Mode" value={order.payment_method ?? 'COD'} />
-          <Row label="Amount Paid" value={formatCurrency(order.grand_total)} />
-          <Row label="Delivery Address" value={`${order.shipping_line1}, ${order.shipping_city_district}`} />
+          <Row label="Order number" value={`#${order.order_no}`} accent />
+          <Row label="Payment mode" value={order.payment_method ?? 'COD'} />
+          <Row label="Delivering to" value={`${order.shipping_line1}, ${order.shipping_city_district}`} />
+          <View style={styles.divider} />
+          <Row label="Total paid" value={formatCurrency(order.grand_total)} bold />
         </View>
 
-        <AppButton label="View Order" onPress={() => navigation.replace('OrderDetail', { id: order.id })} style={styles.btn} />
-        <AppButton label="Continue Shopping" variant="outline" onPress={handleContinue} style={styles.btn} />
+        <AppButton label="Continue shopping" onPress={handleContinue} style={styles.btn} />
+        <AppButton label="View order in Profile" variant="secondary" onPress={() => navigation.replace('OrderDetail', { id: order.id })} style={styles.btn} />
       </View>
     </SafeAreaView>
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+function Row({ label, value, accent, bold }: { label: string; value: string; accent?: boolean; bold?: boolean }) {
   return (
     <View style={styles.row}>
       <Text style={styles.rowLabel}>{label}</Text>
-      <Text style={styles.rowValue}>{value}</Text>
+      <Text style={[styles.rowValue, accent && { color: colors.primary }, bold && { fontSize: 14, fontWeight: '800', color: colors.navy }]}>{value}</Text>
     </View>
   );
 }
@@ -74,13 +80,15 @@ function Row({ label, value }: { label: string; value: string }) {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   content: { flex: 1, padding: 24, alignItems: 'center', justifyContent: 'center' },
-  iconCircle: { width: 72, height: 72, borderRadius: 36, backgroundColor: colors.success, alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
-  icon: { fontSize: 36, color: '#fff', fontWeight: '800' },
-  title: { fontSize: 22, fontWeight: '800', color: colors.text },
-  subtitle: { fontSize: 13, color: colors.textMuted, marginTop: 6, textAlign: 'center' },
-  card: { width: '100%', backgroundColor: colors.surface, borderRadius: 14, borderWidth: 1, borderColor: colors.border, padding: 16, marginTop: 24, marginBottom: 24 },
-  row: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 },
-  rowLabel: { fontSize: 12, color: colors.textMuted },
-  rowValue: { fontSize: 12, color: colors.text, fontWeight: '700', flexShrink: 1, textAlign: 'right' },
+  brandMark: { fontSize: 18, fontWeight: '900', marginBottom: 28 },
+  iconCircle: { width: 72, height: 72, borderRadius: 36, backgroundColor: colors.successTint, alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
+  icon: { fontSize: 32, color: colors.success, fontWeight: '900' },
+  title: { fontSize: 24, fontWeight: '900', color: colors.navy },
+  subtitle: { fontSize: 13.5, color: colors.textMuted, marginTop: 8, textAlign: 'center', lineHeight: 19 },
+  card: { width: '100%', backgroundColor: colors.primarySubtle, borderRadius: 18, borderWidth: 1, borderColor: colors.border, padding: 18, marginTop: 24, marginBottom: 28 },
+  row: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10, gap: 12 },
+  rowLabel: { fontSize: 13, color: colors.textMuted },
+  rowValue: { fontSize: 13, color: colors.navy, fontWeight: '700', flexShrink: 1, textAlign: 'right' },
+  divider: { height: 1, backgroundColor: colors.border, marginVertical: 8 },
   btn: { width: '100%', marginBottom: 10 },
 });

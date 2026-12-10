@@ -177,14 +177,15 @@ export function CartScreen() {
             </View>
 
             <View style={styles.summary}>
+              <Text style={styles.summaryHeading}>Price Summary</Text>
               <SummaryRow label="Subtotal" value={formatCurrency(subtotal)} />
               {discountAmount > 0 && <SummaryRow label="Discount" value={`- ${formatCurrency(discountAmount)}`} valueColor={colors.success} />}
               <SummaryRow label="Delivery" value={deliveryCharge === 0 ? 'Free' : formatCurrency(deliveryCharge)} valueColor={deliveryCharge === 0 ? colors.success : undefined} />
               <View style={styles.divider} />
-              <SummaryRow label="Total" value={formatCurrency(grandTotal)} bold />
+              <SummaryRow label="Total" value={formatCurrency(grandTotal)} bold valueColor={colors.primary} />
             </View>
 
-            <AppButton label="Proceed to Checkout" onPress={handleCheckout} style={styles.checkoutBtn} />
+            <AppButton label="Checkout →" onPress={handleCheckout} style={styles.checkoutBtn} />
           </View>
         }
       />
@@ -225,29 +226,30 @@ function SummaryRow({ label, value, bold, valueColor }: { label: string; value: 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   list: { padding: 16 },
-  row: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 14, padding: 12, marginBottom: 12, borderWidth: 1, borderColor: colors.border },
-  rowImage: { width: 72, height: 72, borderRadius: 10 },
-  imagePlaceholder: { backgroundColor: '#e2e8f0' },
+  row: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 16, padding: 14, marginBottom: 12, borderWidth: 1, borderColor: colors.border },
+  rowImage: { width: 76, height: 76, borderRadius: 12, backgroundColor: colors.primarySubtle },
+  imagePlaceholder: { backgroundColor: colors.primaryTint },
   rowInfo: { flex: 1, marginLeft: 12 },
-  rowName: { fontSize: 13, fontWeight: '600', color: colors.text },
-  rowPrice: { fontSize: 14, fontWeight: '800', color: colors.text, marginTop: 4 },
+  rowName: { fontSize: 14, fontWeight: '700', color: colors.navy },
+  rowPrice: { fontSize: 15, fontWeight: '800', color: colors.primary, marginTop: 4 },
   unavailable: { fontSize: 11, color: colors.danger, marginTop: 2 },
   rowFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 10 },
-  removeLink: { fontSize: 12, color: colors.textMuted, textDecorationLine: 'underline' },
-  footer: { marginTop: 8 },
+  removeLink: { fontSize: 12, fontWeight: '600', color: colors.textMuted, textDecorationLine: 'underline' },
+  footer: { marginTop: 8, paddingBottom: 20 },
   couponBox: { marginBottom: 16 },
   couponInputRow: { flexDirection: 'row', gap: 10 },
-  couponInput: { flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 12, fontSize: 13, color: colors.text, backgroundColor: colors.surface },
-  couponApplyBtn: { paddingHorizontal: 18 },
-  appliedCoupon: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#dcfce7', borderRadius: 10, padding: 12 },
-  appliedCouponText: { fontSize: 12, fontWeight: '700', color: '#166534', flex: 1 },
-  removeCouponLink: { fontSize: 12, color: '#166534', textDecorationLine: 'underline', marginLeft: 10 },
-  summary: { backgroundColor: colors.surface, borderRadius: 14, padding: 16, borderWidth: 1, borderColor: colors.border },
+  couponInput: { flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 999, paddingHorizontal: 16, fontSize: 13, color: colors.navy, backgroundColor: colors.primarySubtle },
+  couponApplyBtn: { paddingHorizontal: 20 },
+  appliedCoupon: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: colors.successTint, borderRadius: 14, padding: 12 },
+  appliedCouponText: { fontSize: 12, fontWeight: '700', color: colors.success, flex: 1 },
+  removeCouponLink: { fontSize: 12, color: colors.success, textDecorationLine: 'underline', marginLeft: 10 },
+  summary: { backgroundColor: colors.primarySubtle, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: colors.border },
+  summaryHeading: { fontSize: 15, fontWeight: '800', color: colors.navy, marginBottom: 12 },
   summaryRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 },
-  summaryLabel: { fontSize: 13, color: colors.textMuted },
-  summaryValue: { fontSize: 13, color: colors.text, fontWeight: '600' },
-  summaryBold: { fontSize: 16, fontWeight: '800', color: colors.text },
-  divider: { height: 1, backgroundColor: colors.border, marginVertical: 8 },
+  summaryLabel: { fontSize: 13.5, color: colors.textMuted },
+  summaryValue: { fontSize: 13.5, color: colors.navy, fontWeight: '700' },
+  summaryBold: { fontSize: 16, fontWeight: '800', color: colors.navy },
+  divider: { height: 1, backgroundColor: colors.border, marginVertical: 10 },
   checkoutBtn: { marginTop: 16 },
   freeDeliveryBar: { backgroundColor: colors.primaryTint, paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.border },
   freeDeliveryText: { fontSize: 12, fontWeight: '700', color: colors.primary, textAlign: 'center' },

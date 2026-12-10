@@ -113,29 +113,3 @@ export async function fetchPage(slug: string): Promise<{ title: string; content:
   const res = await api.get<{ page: { title: string; content: string; updated_at: string } }>(`/pages/${slug}`);
   return res.data.page;
 }
-
-const productImageCache: Record<number, string> = {};
-
-/** Fetch and cache primary_image paths for a list of product IDs (used by Orders & Order Detail). */
-export async function fetchProductImagesMap(productIds: number[]): Promise<Record<number, string>> {
-  const uniqueIds = Array.from(new Set(productIds.filter(id => Number.isFinite(id) && id > 0)));
-  const missing = uniqueIds.filter(id => productImageCache[id] === undefined);
-
-  await Promise.all(
-    missing.map(async id => {
-      try {
-        const detail = await fetchProductDetail(id);
-        const img = detail.primary_image || detail.images?.[0]?.image_path || '';
-        productImageCache[id] = img;
-      } catch {
-        productImageCache[id] = '';
-      }
-    }),
-  );
-
-  const out: Record<number, string> = {};
-  for (const id of uniqueIds) {
-    if (productImageCache[id]) out[id] = productImageCache[id];
-  }
-  return out;
-}
