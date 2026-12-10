@@ -17,6 +17,7 @@ import { Footer, type StoreSettings } from '../components/Footer';
 import { PincodeCheckModal, type PincodeResult } from '../components/PincodeCheckModal';
 import { PopupBannerModal } from '../components/PopupBannerModal';
 import { PromotionalShowcaseCards } from '../components/PromotionalShowcaseCards';
+import { FloatingCartBar } from '../components/FloatingCartBar';
 import { colors } from '../config/theme';
 import { formatCurrency } from '../utils/formatters';
 import { getOrCreateSessionId } from '../utils/storage';
@@ -344,7 +345,10 @@ export function HomeScreen() {
         ) : null}
 
         <Footer storeSettings={storeSettings} categories={categories} />
+        <View style={{ height: cart.item_count > 0 ? 74 : 16 }} />
       </ScrollView>
+
+      <FloatingCartBar />
 
       <PincodeCheckModal
         visible={pincodeModalVisible}

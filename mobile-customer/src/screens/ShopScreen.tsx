@@ -9,6 +9,7 @@ import { useCart } from '../store/CartContext';
 import { useWishlist } from '../store/WishlistContext';
 import { ProductCard } from '../components/ProductCard';
 import { Footer, type StoreSettings } from '../components/Footer';
+import { FloatingCartBar } from '../components/FloatingCartBar';
 import { EmptyState, ErrorBanner, LoadingView } from '../components/common';
 import { getApiErrorMessage } from '../api/client';
 import { colors } from '../config/theme';
@@ -219,6 +220,7 @@ export function ShopScreen() {
           }
         />
       )}
+      <FloatingCartBar />
     </SafeAreaView>
   );
 }
@@ -295,7 +297,7 @@ const styles = StyleSheet.create({
   },
   resultsCount: { fontSize: 12.5, fontWeight: '600', color: colors.textMuted },
   resultsSort: { fontSize: 12.5, fontWeight: '700', color: colors.primary },
-  listContent: { paddingHorizontal: 14, paddingTop: 10, paddingBottom: 24 },
+  listContent: { paddingHorizontal: 14, paddingTop: 10, paddingBottom: 88 },
   emptyContainer: { flex: 1 },
   row: { justifyContent: 'space-between' },
   gridCard: { width: '48.2%' },
