@@ -1,7 +1,8 @@
 import React, { useCallback, useState } from 'react';
-import { KeyboardAvoidingView, Linking, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Linking, Modal, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useRoute, type RouteProp } from '@react-navigation/native';
+import Icon from 'react-native-vector-icons/Feather';
 import * as ordersApi from '../api/orders';
 import { getApiErrorMessage } from '../api/client';
 import { AppButton, ErrorBanner, LoadingView } from '../components/common';
@@ -56,6 +57,48 @@ export function OrderDetailScreen() {
   const [returnSubmitting, setReturnSubmitting] = useState(false);
   const [returnError, setReturnError] = useState<string | null>(null);
   const [returnSuccess, setReturnSuccess] = useState<string | null>(null);
+
+  const [invoiceModalVisible, setInvoiceModalVisible] = useState(false);
+  const [invoiceLoading, setInvoiceLoading] = useState(false);
+  const [invoiceData, setInvoiceData] = useState<ordersApi.CustomerInvoiceResponse | null>(null);
+  const [invoiceError, setInvoiceError] = useState<string | null>(null);
+
+  async function handleOpenInvoice() {
+    if (!order) return;
+    setInvoiceModalVisible(true);
+    setInvoiceLoading(true);
+    setInvoiceError(null);
+    try {
+      const data = await ordersApi.fetchOrderInvoice(order.id);
+      setInvoiceData(data);
+    } catch (err) {
+      setInvoiceError(getApiErrorMessage(err, 'Could not load invoice.'));
+    } finally {
+      setInvoiceLoading(false);
+    }
+  }
+
+  async function handleShareInvoice() {
+    if (!invoiceData?.invoice) return;
+    const inv = invoiceData.invoice;
+    const lines = (inv.items || [])
+      .map(it => `- ${it.product_name_snapshot} x${it.quantity} = ${formatCurrency(it.line_total)}`)
+      .join('\n');
+    const summary = [
+      `${invoiceData.store?.store_name || 'Shop with Adams'} — TAX INVOICE`,
+      `Invoice: ${inv.invoice_no}`,
+      `Order: ${invoiceData.order.order_no}`,
+      `Date: ${formatDateTime(inv.created_at)}`,
+      '',
+      lines,
+      '',
+      `Subtotal: ${formatCurrency(inv.subtotal)}`,
+      `Tax: ${formatCurrency(inv.tax_total)}`,
+      `Delivery: ${Number(inv.shipping_total) > 0 ? formatCurrency(inv.shipping_total) : 'Free'}`,
+      `Grand Total: ${formatCurrency(inv.grand_total)}`,
+    ].join('\n');
+    await Share.share({ message: summary, title: `Invoice ${inv.invoice_no}` }).catch(() => {});
+  }
 
   const load = useCallback(
     async (isRefresh = false) => {
@@ -214,6 +257,12 @@ export function OrderDetailScreen() {
             </View>
           </View>
           <Text style={styles.meta}>Placed {formatDateTime(order.placed_at)}</Text>
+          {order.status === 'DELIVERED' ? (
+            <Pressable style={styles.invoiceBtn} onPress={handleOpenInvoice}>
+              <Icon name="file-text" size={15} color={colors.gold} />
+              <Text style={styles.invoiceBtnText}>View / Share Invoice</Text>
+            </Pressable>
+          ) : null}
         </View>
 
         {delivery && (
@@ -461,6 +510,68 @@ export function OrderDetailScreen() {
           </ScrollView>
         </KeyboardAvoidingView>
       </Modal>
+
+      <Modal visible={invoiceModalVisible} transparent animationType="slide" onRequestClose={() => setInvoiceModalVisible(false)}>
+        <View style={styles.modalBackdrop}>
+          <ScrollView style={styles.returnModalScroll} contentContainerStyle={[styles.modalSheet, { paddingBottom: Math.max(24, insets.bottom + 16) }]}>
+            <View style={styles.headerRow}>
+              <Text style={styles.modalTitle}>Order Tax Invoice</Text>
+              <Pressable onPress={() => setInvoiceModalVisible(false)} hitSlop={8}>
+                <Icon name="x" size={20} color={colors.navy} />
+              </Pressable>
+            </View>
+            {invoiceLoading ? (
+              <LoadingView label="Loading invoice…" />
+            ) : invoiceError ? (
+              <ErrorBanner message={invoiceError} />
+            ) : invoiceData?.invoice ? (
+              <View>
+                <View style={styles.invBox}>
+                  <Text style={styles.invStore}>{invoiceData.store?.store_name || 'Shop with Adams'}</Text>
+                  <Text style={styles.meta}>Invoice: {invoiceData.invoice.invoice_no}</Text>
+                  <Text style={styles.meta}>Order: {invoiceData.order.order_no}</Text>
+                  <Text style={styles.meta}>Date: {formatDateTime(invoiceData.invoice.created_at)}</Text>
+                </View>
+
+                <View style={styles.invBox}>
+                  <Text style={styles.sectionTitle}>Billed / Shipped To</Text>
+                  <Text style={styles.meta}>
+                    {invoiceData.order.shipping_name} · {invoiceData.order.shipping_phone}
+                  </Text>
+                  <Text style={styles.meta}>
+                    {[invoiceData.order.shipping_line1, invoiceData.order.shipping_city_district, invoiceData.order.shipping_state, invoiceData.order.shipping_pincode]
+                      .filter(Boolean)
+                      .join(', ')}
+                  </Text>
+                </View>
+
+                <View style={styles.invBox}>
+                  <Text style={styles.sectionTitle}>Items</Text>
+                  {(invoiceData.invoice.items || []).map((it, idx) => (
+                    <View key={it.id || idx} style={styles.itemRow}>
+                      <Text style={styles.itemName} numberOfLines={2}>
+                        {it.product_name_snapshot}
+                      </Text>
+                      <Text style={styles.itemQty}>×{it.quantity}</Text>
+                      <Text style={styles.itemPrice}>{formatCurrency(it.line_total)}</Text>
+                    </View>
+                  ))}
+                  <View style={styles.divider} />
+                  <Row label="Subtotal" value={formatCurrency(invoiceData.invoice.subtotal)} />
+                  <Row label="Tax" value={formatCurrency(invoiceData.invoice.tax_total)} />
+                  <Row label="Delivery" value={Number(invoiceData.invoice.shipping_total) > 0 ? formatCurrency(invoiceData.invoice.shipping_total) : 'Free'} />
+                  <Row label="Grand Total" value={formatCurrency(invoiceData.invoice.grand_total)} bold />
+                </View>
+
+                <View style={styles.modalActions}>
+                  <AppButton label="Share / Save" onPress={handleShareInvoice} style={styles.modalBtn} />
+                  <AppButton label="Close" variant="secondary" onPress={() => setInvoiceModalVisible(false)} style={styles.modalBtn} />
+                </View>
+              </View>
+            ) : null}
+          </ScrollView>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -558,4 +669,25 @@ const styles = StyleSheet.create({
   confirmText: { flex: 1, fontSize: 12, color: colors.text },
   modalActions: { flexDirection: 'row', gap: 12 },
   modalBtn: { flex: 1 },
+  invoiceBtn: {
+    marginTop: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: colors.navy,
+    borderRadius: 999,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+  },
+  invoiceBtnText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
+  invBox: {
+    backgroundColor: colors.primarySubtle,
+    borderRadius: 14,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    marginBottom: 12,
+  },
+  invStore: { fontSize: 15, fontWeight: '900', color: colors.navy, marginBottom: 4 },
 });
