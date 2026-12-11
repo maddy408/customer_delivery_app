@@ -41,6 +41,9 @@ export function CheckoutScreen() {
 
   const [pincodeStatus, setPincodeStatus] = useState<{ ok: boolean; msg: string } | null>(null);
   const [checkingPincode, setCheckingPincode] = useState(false);
+  const [postOffices, setPostOffices] = useState<string[]>([]);
+  const [pincodeDistrict, setPincodeDistrict] = useState('');
+  const [showCityDropdown, setShowCityDropdown] = useState(false);
 
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('RAZORPAY');
   const [preview, setPreview] = useState<OrderPreview | null>(null);
@@ -114,6 +117,7 @@ export function CheckoutScreen() {
     const clean = pincode.trim();
     if (!/^[1-9]\d{5}$/.test(clean)) {
       setPincodeStatus(null);
+      setPostOffices([]);
       return;
     }
     let alive = true;
@@ -122,11 +126,19 @@ export function CheckoutScreen() {
       .then(res => {
         if (!alive) return;
         if (res?.serviceable) {
+          const offices: string[] = Array.isArray(res.post_offices) && res.post_offices.length > 0
+            ? res.post_offices
+            : res.area
+              ? [String(res.area)]
+              : [];
+          setPostOffices(offices);
+          setPincodeDistrict(String(res.district || ''));
           if (res.district || res.area) setCityDistrict(prev => prev || res.district || res.area || '');
           if (res.state) setStateName(prev => prev || res.state || '');
           setPincodeStatus({ ok: true, msg: res.message || `Delivery available (${clean})` });
           refreshPreview(clean);
         } else {
+          setPostOffices([]);
           setPincodeStatus({ ok: false, msg: res?.message || 'Delivery not available for this pincode.' });
         }
       })
@@ -322,12 +334,48 @@ export function CheckoutScreen() {
             <Field label="Landmark / Area" value={line2} onChangeText={setLine2} placeholder="Apartment, landmark (optional)" />
             <View style={styles.twoCol}>
               <View style={styles.col}>
-                <Field label="City / District *" value={cityDistrict} onChangeText={setCityDistrict} placeholder="City" />
+                <Field
+                  label="City / Area *"
+                  value={cityDistrict}
+                  onChangeText={val => {
+                    setCityDistrict(val);
+                    if (postOffices.length > 0) setShowCityDropdown(true);
+                  }}
+                  onFocus={() => {
+                    if (postOffices.length > 0) setShowCityDropdown(true);
+                  }}
+                  placeholder="Type area or city"
+                />
               </View>
               <View style={styles.col}>
                 <Field label="State *" value={stateName} onChangeText={setStateName} placeholder="State" />
               </View>
             </View>
+            {showCityDropdown && postOffices.length > 0 ? (() => {
+              const q = cityDistrict.trim().toLowerCase();
+              const filtered = q ? postOffices.filter(po => po.toLowerCase().includes(q)) : postOffices;
+              const listToShow = filtered.length > 0 ? filtered : postOffices;
+              return (
+                <View style={styles.dropdownBox}>
+                  <Text style={styles.dropdownHint}>Select locality ({listToShow.length} for {pincode})</Text>
+                  <ScrollView style={styles.dropdownScroll} nestedScrollEnabled keyboardShouldPersistTaps="handled">
+                    {listToShow.map(po => (
+                      <Pressable
+                        key={po}
+                        style={styles.dropdownItem}
+                        onPress={() => {
+                          setCityDistrict(pincodeDistrict ? `${po}, ${pincodeDistrict}` : po);
+                          setShowCityDropdown(false);
+                        }}
+                      >
+                        <Text style={styles.dropdownItemText}>{po}</Text>
+                        {pincodeDistrict ? <Text style={styles.dropdownItemSub}>{pincodeDistrict}</Text> : null}
+                      </Pressable>
+                    ))}
+                  </ScrollView>
+                </View>
+              );
+            })() : null}
 
             {selectedAddressId === 'new' ? (
               <View style={styles.switchRow}>
@@ -408,6 +456,7 @@ function Field({
   label,
   value,
   onChangeText,
+  onFocus,
   placeholder,
   keyboardType,
   maxLength,
@@ -416,6 +465,7 @@ function Field({
   label: string;
   value: string;
   onChangeText: (v: string) => void;
+  onFocus?: () => void;
   placeholder: string;
   keyboardType?: 'default' | 'phone-pad' | 'number-pad' | 'email-address';
   maxLength?: number;
@@ -428,6 +478,7 @@ function Field({
         style={styles.input}
         value={value}
         onChangeText={onChangeText}
+        onFocus={onFocus}
         placeholder={placeholder}
         placeholderTextColor={colors.textMuted}
         keyboardType={keyboardType}
@@ -501,4 +552,32 @@ const styles = StyleSheet.create({
   summaryBold: { fontSize: 16, fontWeight: '800', color: colors.primary },
   divider: { height: 1, backgroundColor: colors.border, marginVertical: 8 },
   placeOrderBtn: { marginTop: 4 },
+  dropdownBox: {
+    borderWidth: 1,
+    borderColor: '#D6E0FA',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    marginBottom: 12,
+    overflow: 'hidden',
+  },
+  dropdownHint: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.primary,
+    backgroundColor: colors.primaryTint,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  dropdownScroll: { maxHeight: 170 },
+  dropdownItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  dropdownItemText: { fontSize: 13, fontWeight: '700', color: colors.navy },
+  dropdownItemSub: { fontSize: 11.5, color: colors.textMuted },
 });
