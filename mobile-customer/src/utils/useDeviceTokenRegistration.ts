@@ -1,9 +1,11 @@
 import { useEffect } from 'react';
-import { PermissionsAndroid, Platform } from 'react-native';
+import { Platform } from 'react-native';
 import { getApps } from '@react-native-firebase/app';
 import { AuthorizationStatus, getMessaging, getToken, onTokenRefresh, requestPermission } from '@react-native-firebase/messaging';
 import { registerDeviceToken } from '../api/deviceToken';
 import { useAuth } from '../store/AuthContext';
+import { checkAppPermission, isPermissionGranted, requestAppPermission } from './permissions';
+import { permissionStorage } from './storage';
 
 /**
  * Registers this device's FCM token with the backend whenever the customer
@@ -27,13 +29,20 @@ export function useDeviceTokenRegistration() {
 
       (async () => {
         try {
-          if (Platform.OS === 'android' && Number(Platform.Version) >= 33) {
-            await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);
+          if (Platform.OS === 'android') {
+            let status = await checkAppPermission('notifications');
+            if (!isPermissionGranted(status)) {
+              const alreadyAsked = await permissionStorage.hasAsked('notifications');
+              if (!alreadyAsked && status === 'denied') {
+                status = await requestAppPermission('notifications');
+              }
+            }
+            if (!isPermissionGranted(status) || cancelled) return;
+          } else {
+            const authStatus = await requestPermission(messaging);
+            const enabled = authStatus === AuthorizationStatus.AUTHORIZED || authStatus === AuthorizationStatus.PROVISIONAL;
+            if (!enabled || cancelled) return;
           }
-
-          const authStatus = await requestPermission(messaging);
-          const enabled = authStatus === AuthorizationStatus.AUTHORIZED || authStatus === AuthorizationStatus.PROVISIONAL;
-          if (!enabled || cancelled) return;
 
           const token = await getToken(messaging);
           if (token && !cancelled) {
