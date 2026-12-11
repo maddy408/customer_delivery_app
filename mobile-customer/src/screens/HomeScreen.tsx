@@ -190,19 +190,7 @@ export function HomeScreen() {
         <View style={styles.topBar}>
           <View style={styles.header}>
             <View style={styles.brandRow}>
-              <View style={styles.brandAvatar}>
-                <Icon name="shopping-bag" size={16} color={colors.gold} />
-              </View>
-              <Text style={styles.brand} numberOfLines={1}>
-                {storeName.includes('Adams') ? (
-                  <>
-                    <Text style={{ color: colors.navy }}>Shop with </Text>
-                    <Text style={{ color: colors.primary }}>Adams</Text>
-                  </>
-                ) : (
-                  storeName
-                )}
-              </Text>
+              <Image source={require('../images/logo.png')} style={styles.brandLogo} resizeMode="contain" />
             </View>
             <View style={styles.headerIcons}>
               <Pressable style={styles.iconBtn} onPress={() => navigation.navigate('Wishlist')}>
@@ -400,9 +388,8 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
   },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 10, paddingBottom: 6 },
-  brandRow: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 9, marginRight: 8 },
-  brandAvatar: { width: 32, height: 32, borderRadius: 10, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
-  brand: { flex: 1, fontSize: 20, fontWeight: '900', color: colors.navy, letterSpacing: -0.3 },
+  brandRow: { flex: 1, flexDirection: 'row', alignItems: 'center', marginRight: 8 },
+  brandLogo: { width: 106, height: 44 },
   headerIcons: { flexDirection: 'row', gap: 8 },
   iconBtn: {
     width: 38,
