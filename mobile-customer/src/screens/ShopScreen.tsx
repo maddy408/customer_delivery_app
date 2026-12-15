@@ -11,6 +11,7 @@ import { ProductCard } from '../components/ProductCard';
 import { Footer, type StoreSettings } from '../components/Footer';
 import { FloatingCartBar } from '../components/FloatingCartBar';
 import { EmptyState, ErrorBanner, LoadingView } from '../components/common';
+import { NavySilkHeader } from '../components/NavySilkHeader';
 import { getApiErrorMessage } from '../api/client';
 import { colors } from '../config/theme';
 import { useDebouncedValue } from '../utils/useDebouncedValue';
@@ -18,7 +19,7 @@ import type { RootStackParamList, MainTabParamList } from '../navigation/types';
 import type { Category, ProductSummary, SortOption } from '../types/product';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
-type ShopRoute = RouteProp<MainTabParamList, 'Shop'>;
+type ShopRoute = RouteProp<RootStackParamList, 'Shop'>;
 
 const SORT_OPTIONS: Array<{ label: string; value: SortOption }> = [
   { label: 'Relevance', value: 'newest' },
@@ -100,38 +101,47 @@ export function ShopScreen() {
   const hasMore = items.length < total;
   const hasActiveFilter = Boolean(params?.categoryId || params?.categorySlug || params?.subcategoryId || params?.brandId || params?.section);
 
+  const activeCategoryName = categories.find(c => c.id === params?.categoryId)?.name;
+  const headerTitle = params?.title || activeCategoryName || (params?.wishlist ? 'Wishlist' : 'Products');
+
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
-      <View style={styles.headerBlock}>
-        <View style={styles.headerRow}>
-          <View style={styles.searchWrap}>
-            <Icon name="search" size={16} color={colors.textMuted} />
-            <TextInput
-              style={styles.search}
-              placeholder="Search products…"
-              placeholderTextColor={colors.textMuted}
-              value={search}
-              onChangeText={setSearch}
-              returnKeyType="search"
-            />
-            {search.length > 0 ? (
-              <Pressable onPress={() => setSearch('')} hitSlop={8}>
-                <Icon name="x" size={15} color={colors.textMuted} />
-              </Pressable>
-            ) : null}
+    <View style={styles.safe}>
+      <NavySilkHeader
+        slim
+        title={headerTitle}
+        onBack={navigation.canGoBack() ? () => navigation.goBack() : undefined}
+        rightContent={
+          <View style={styles.headerRight}>
+            <Pressable style={styles.headerIconBtn} onPress={() => navigation.navigate('Cart')}>
+              <Icon name="shopping-cart" size={18} color="#FFFFFF" />
+              {cart.item_count > 0 ? (
+                <View style={styles.badge}>
+                  <Text style={styles.badgeText}>{cart.item_count > 9 ? '9+' : cart.item_count}</Text>
+                </View>
+              ) : null}
+            </Pressable>
           </View>
-          <Pressable style={styles.headerIconBtn} onPress={() => navigation.navigate('Wishlist')}>
-            <Icon name="heart" size={18} color={colors.text} />
-          </Pressable>
-          <Pressable style={styles.headerIconBtn} onPress={() => navigation.navigate('Cart')}>
-            <Icon name="shopping-cart" size={18} color={colors.text} />
-            {cart.item_count > 0 ? (
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>{cart.item_count > 9 ? '9+' : cart.item_count}</Text>
-              </View>
-            ) : null}
-          </Pressable>
+        }
+      >
+        <View style={styles.searchWrap}>
+          <Icon name="search" size={16} color={colors.textMuted} />
+          <TextInput
+            style={styles.search}
+            placeholder="Search products…"
+            placeholderTextColor={colors.textMuted}
+            value={search}
+            onChangeText={setSearch}
+            returnKeyType="search"
+          />
+          {search.length > 0 ? (
+            <Pressable onPress={() => setSearch('')} hitSlop={8}>
+              <Icon name="x" size={15} color={colors.textMuted} />
+            </Pressable>
+          ) : null}
         </View>
+      </NavySilkHeader>
+
+      <View style={styles.headerBlock}>
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filterRow} contentContainerStyle={styles.filterContent}>
           {hasActiveFilter ? (
@@ -221,7 +231,7 @@ export function ShopScreen() {
         />
       )}
       <FloatingCartBar />
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -233,43 +243,40 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
     paddingBottom: 10,
   },
-  headerRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingTop: 10, paddingBottom: 10, gap: 8 },
+  headerRight: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   searchWrap: {
-    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: colors.primarySubtle,
-    borderWidth: 1,
-    borderColor: colors.border,
+    backgroundColor: '#FFFFFF',
     borderRadius: 999,
     paddingHorizontal: 14,
-    height: 44,
-  },
-  search: { flex: 1, fontSize: 14, color: colors.navy, paddingVertical: 0 },
-  headerIconBtn: {
-    width: 40,
     height: 40,
-    borderRadius: 20,
-    backgroundColor: colors.primarySubtle,
-    borderWidth: 1,
-    borderColor: colors.border,
+  },
+  search: { flex: 1, fontSize: 13.5, color: colors.navy, paddingVertical: 0 },
+  headerIconBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(255,255,255,0.12)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   badge: {
     position: 'absolute',
-    top: -4,
-    right: -4,
-    minWidth: 18,
-    height: 18,
-    borderRadius: 9,
-    backgroundColor: colors.navy,
+    top: -3,
+    right: -3,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: colors.badgeDiscount,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 4,
+    paddingHorizontal: 3,
+    borderWidth: 1.5,
+    borderColor: colors.navy,
   },
-  badgeText: { color: colors.gold, fontSize: 10, fontWeight: '900' },
+  badgeText: { color: '#FFFFFF', fontSize: 9, fontWeight: '900' },
   filterRow: { flexGrow: 0, marginTop: 8 },
   filterContent: { paddingHorizontal: 14, gap: 8, alignItems: 'center' },
   chip: {

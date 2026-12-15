@@ -65,7 +65,7 @@ export function Footer({
               <Pressable
                 key={c.id}
                 style={styles.catLinkWrap}
-                onPress={() => navigation.navigate('Main', { screen: 'Shop', params: { categoryId: c.id } })}
+                onPress={() => navigation.navigate('Shop', { categoryId: c.id, title: c.name })}
               >
                 <Text style={styles.link} numberOfLines={1}>
                   {c.name}
@@ -79,7 +79,7 @@ export function Footer({
       <View style={styles.section}>
         <Text style={styles.heading}>Help & Policies</Text>
         <View style={styles.helpGrid}>
-          <Pressable style={styles.helpLinkWrap} onPress={() => navigation.navigate('Main', { screen: 'Orders' })}>
+          <Pressable style={styles.helpLinkWrap} onPress={() => navigation.navigate('Orders')}>
             <Text style={styles.link}>My orders</Text>
           </Pressable>
           <Pressable

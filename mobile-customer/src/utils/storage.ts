@@ -6,6 +6,10 @@ const KEYS = {
   SESSION_ID: 'adams_guest_session_id',
   APPLIED_COUPON: 'adams_applied_coupon_code',
   RECENTLY_VIEWED: 'adams_recently_viewed_ids',
+  PERMISSION_ONBOARDING_COMPLETED: 'adams_permission_onboarding_completed',
+  PERMISSION_ASKED_FLAGS: 'adams_permission_asked_flags',
+  DELIVERY_LOCATION: 'adams_delivery_location',
+  LOCATION_PROMPT_DISMISSED: 'adams_location_prompt_dismissed',
 } as const;
 
 export const authStorage = {
@@ -71,5 +75,80 @@ export const recentlyViewedStorage = {
     const ids = await recentlyViewedStorage.getIds();
     const next = [id, ...ids.filter(existing => existing !== id)].slice(0, max);
     await AsyncStorage.setItem(KEYS.RECENTLY_VIEWED, JSON.stringify(next));
+  },
+};
+
+export const permissionStorage = {
+  async isOnboardingCompleted(): Promise<boolean> {
+    const value = await AsyncStorage.getItem(KEYS.PERMISSION_ONBOARDING_COMPLETED);
+    return value === 'true';
+  },
+  async setOnboardingCompleted(completed = true): Promise<void> {
+    await AsyncStorage.setItem(KEYS.PERMISSION_ONBOARDING_COMPLETED, completed ? 'true' : 'false');
+  },
+  async getAskedFlags(): Promise<Record<string, boolean>> {
+    const raw = await AsyncStorage.getItem(KEYS.PERMISSION_ASKED_FLAGS);
+    if (!raw) return {};
+    try {
+      return JSON.parse(raw) as Record<string, boolean>;
+    } catch {
+      return {};
+    }
+  },
+  async hasAsked(permissionKey: string): Promise<boolean> {
+    const flags = await permissionStorage.getAskedFlags();
+    return Boolean(flags[permissionKey]);
+  },
+  async markAsked(permissionKey: string): Promise<void> {
+    const flags = await permissionStorage.getAskedFlags();
+    if (flags[permissionKey]) return;
+    await AsyncStorage.setItem(
+      KEYS.PERMISSION_ASKED_FLAGS,
+      JSON.stringify({ ...flags, [permissionKey]: true }),
+    );
+  },
+};
+
+export interface StoredDeliveryLocation {
+  serviceable: boolean;
+  pincode?: string;
+  location?: string;
+  area?: string;
+  district?: string;
+  state?: string;
+  message: string;
+  estimated_delivery?: string;
+  delivery_charge?: string;
+  latitude?: number;
+  longitude?: number;
+  accuracy?: number;
+  formattedAddress?: string;
+}
+
+export const deliveryLocationStorage = {
+  async get(): Promise<StoredDeliveryLocation | null> {
+    const raw = await AsyncStorage.getItem(KEYS.DELIVERY_LOCATION);
+    if (!raw) return null;
+    try {
+      return JSON.parse(raw) as StoredDeliveryLocation;
+    } catch {
+      return null;
+    }
+  },
+  async set(loc: StoredDeliveryLocation): Promise<void> {
+    await AsyncStorage.setItem(KEYS.DELIVERY_LOCATION, JSON.stringify(loc));
+  },
+  async clear(): Promise<void> {
+    await AsyncStorage.removeItem(KEYS.DELIVERY_LOCATION);
+  },
+};
+
+export const locationPromptStorage = {
+  async isDismissed(): Promise<boolean> {
+    const val = await AsyncStorage.getItem(KEYS.LOCATION_PROMPT_DISMISSED);
+    return val === 'true';
+  },
+  async setDismissed(dismissed = true): Promise<void> {
+    await AsyncStorage.setItem(KEYS.LOCATION_PROMPT_DISMISSED, dismissed ? 'true' : 'false');
   },
 };

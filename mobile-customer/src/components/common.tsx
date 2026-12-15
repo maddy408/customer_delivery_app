@@ -41,16 +41,19 @@ interface ButtonProps {
   onPress: () => void;
   disabled?: boolean;
   loading?: boolean;
-  variant?: 'primary' | 'secondary' | 'danger' | 'outline';
+  variant?: 'primary' | 'gold' | 'navy' | 'secondary' | 'danger' | 'outline';
   style?: StyleProp<ViewStyle>;
 }
 
 export function AppButton({ label, onPress, disabled, loading, variant = 'primary', style }: ButtonProps) {
+  const isGold = variant === 'primary' || variant === 'gold';
   const palette = {
-    primary: { bg: colors.navy, fg: '#FFFFFF', border: colors.navy },
-    secondary: { bg: colors.primaryTint, fg: colors.navy, border: colors.primaryTint },
+    primary: { bg: colors.gold, fg: colors.navy, border: colors.goldBorder },
+    gold: { bg: colors.gold, fg: colors.navy, border: colors.goldBorder },
+    navy: { bg: colors.navy, fg: '#FFFFFF', border: colors.navy },
+    secondary: { bg: colors.lightBlueCard, fg: colors.navy, border: colors.lightBlueBorder },
     danger: { bg: colors.danger, fg: '#FFFFFF', border: colors.danger },
-    outline: { bg: 'transparent', fg: colors.primary, border: colors.primary },
+    outline: { bg: 'transparent', fg: colors.navy, border: colors.navy },
   }[variant];
 
   return (
@@ -59,10 +62,12 @@ export function AppButton({ label, onPress, disabled, loading, variant = 'primar
       disabled={disabled || loading}
       style={({ pressed }) => [
         buttonStyles.button,
-        { backgroundColor: palette.bg, borderColor: palette.border, opacity: disabled ? 0.5 : pressed ? 0.85 : 1 },
+        isGold && buttonStyles.goldShadow,
+        { backgroundColor: palette.bg, borderColor: palette.border, opacity: disabled ? 0.5 : pressed ? 0.88 : 1 },
         style,
       ]}
     >
+      {isGold ? <View pointerEvents="none" style={buttonStyles.goldSheen} /> : null}
       {loading ? (
         <ActivityIndicator color={palette.fg} size="small" />
       ) : (
@@ -124,7 +129,32 @@ const styles = StyleSheet.create({
 });
 
 const buttonStyles = StyleSheet.create({
-  button: { paddingVertical: 14, borderRadius: 999, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, paddingHorizontal: 20 },
+  button: {
+    paddingVertical: 14,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    paddingHorizontal: 20,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  goldShadow: {
+    shadowColor: colors.goldBorder,
+    shadowOpacity: 0.35,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 3,
+  },
+  goldSheen: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: '46%',
+    backgroundColor: colors.goldShine,
+    opacity: 0.55,
+  },
   label: { fontSize: 15, fontWeight: '800' },
 });
 

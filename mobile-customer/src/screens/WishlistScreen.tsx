@@ -7,6 +7,7 @@ import * as wishlistApi from '../api/wishlist';
 import { resolveImageUrl } from '../api/client';
 import { useWishlist } from '../store/WishlistContext';
 import { EmptyState, ErrorBanner, LoadingView } from '../components/common';
+import { NavySilkHeader } from '../components/NavySilkHeader';
 import { getApiErrorMessage } from '../api/client';
 import { colors } from '../config/theme';
 import { formatCurrency } from '../utils/formatters';
@@ -52,14 +53,24 @@ export function WishlistScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.safe}>
+      <View style={styles.safe}>
+        <NavySilkHeader
+          slim
+          title="Wishlist"
+          onBack={navigation.canGoBack() ? () => navigation.goBack() : undefined}
+        />
         <LoadingView />
-      </SafeAreaView>
+      </View>
     );
   }
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <View style={styles.safe}>
+      <NavySilkHeader
+        slim
+        title="Wishlist"
+        onBack={navigation.canGoBack() ? () => navigation.goBack() : undefined}
+      />
       {error ? <ErrorBanner message={error} /> : null}
       <FlatList
         data={items}
@@ -94,7 +105,7 @@ export function WishlistScreen() {
         )}
         ListEmptyComponent={<EmptyState title="Your wishlist is empty" subtitle="Tap the heart icon on any product to save it here." />}
       />
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -122,11 +133,13 @@ const styles = StyleSheet.create({
     marginTop: 8,
     height: 36,
     borderRadius: 999,
-    backgroundColor: colors.navy,
+    backgroundColor: colors.gold,
+    borderWidth: 1,
+    borderColor: colors.goldBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  addBtnText: { fontSize: 12.5, fontWeight: '700', color: '#FFFFFF' },
+  addBtnText: { fontSize: 12.5, fontWeight: '800', color: colors.navy },
   removeBtn: {
     position: 'absolute',
     top: 10,

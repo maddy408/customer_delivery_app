@@ -2,25 +2,31 @@ import type { NavigatorScreenParams } from '@react-navigation/native';
 
 export type MainTabParamList = {
   Home: undefined;
-  Shop:
-    | {
-        categoryId?: number;
-        categorySlug?: string;
-        subcategoryId?: number;
-        brandId?: string;
-        search?: string;
-        section?: string;
-        wishlist?: boolean;
-      }
-    | undefined;
-  Orders: undefined;
+  Categories: undefined;
+  Wishlist: undefined;
+  Cart: undefined;
   Profile: undefined;
 };
+
+export type ShopParams =
+  | {
+      categoryId?: number;
+      categorySlug?: string;
+      subcategoryId?: number;
+      brandId?: string;
+      search?: string;
+      section?: string;
+      wishlist?: boolean;
+      title?: string;
+    }
+  | undefined;
 
 export type RootStackParamList = {
   Main: NavigatorScreenParams<MainTabParamList>;
   Login: { redirectTo?: keyof RootStackParamList } | undefined;
   Register: undefined;
+  Shop: ShopParams;
+  Orders: undefined;
   ProductDetail: { id: number };
   Wishlist: undefined;
   Cart: undefined;

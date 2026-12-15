@@ -8,6 +8,7 @@ import { fetchMyOrders } from '../api/orders';
 import { useAuth } from '../store/AuthContext';
 import { useCart } from '../store/CartContext';
 import { EmptyState, ErrorBanner, LoadingView } from '../components/common';
+import { NavySilkHeader } from '../components/NavySilkHeader';
 import { getApiErrorMessage } from '../api/client';
 import { colors, getStatusColor } from '../config/theme';
 import { formatCurrency, formatDate, formatStatusLabel } from '../utils/formatters';
@@ -21,6 +22,7 @@ export function OrdersScreen() {
   const { isLoggedIn } = useAuth();
   const { cart } = useCart();
   const [orders, setOrders] = useState<OrderListItem[]>([]);
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'DELIVERED' | 'IN_TRANSIT' | 'CANCELLED'>('ALL');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -47,35 +49,33 @@ export function OrdersScreen() {
   );
 
   const renderHeader = () => (
-    <View style={styles.topHeader}>
-      <View style={styles.titleRow}>
-        <Text style={styles.pageTitle}>My Orders</Text>
-        {isLoggedIn && !loading ? (
-          <Text style={styles.countText}>
-            ({orders.length} {orders.length === 1 ? 'order' : 'orders'})
-          </Text>
-        ) : null}
-      </View>
-      <View style={styles.headerActions}>
-        <Pressable style={styles.wishlistLink} onPress={() => navigation.navigate('Wishlist')}>
-          <Icon name="heart" size={15} color={colors.primary} />
-          <Text style={styles.wishlistText}>Wishlist</Text>
-        </Pressable>
+    <NavySilkHeader
+      slim
+      title="My Orders"
+      onBack={navigation.canGoBack() ? () => navigation.goBack() : undefined}
+      rightContent={
         <Pressable style={styles.cartIconBtn} onPress={() => navigation.navigate('Cart')}>
-          <Icon name="shopping-bag" size={17} color={colors.navy} />
+          <Icon name="shopping-cart" size={18} color="#FFFFFF" />
           {cart.item_count > 0 ? (
             <View style={styles.cartBadge}>
               <Text style={styles.cartBadgeText}>{cart.item_count > 9 ? '9+' : cart.item_count}</Text>
             </View>
           ) : null}
         </Pressable>
-      </View>
-    </View>
+      }
+    />
   );
+
+  const filteredOrders = orders.filter(o => {
+    if (statusFilter === 'ALL') return true;
+    if (statusFilter === 'DELIVERED') return o.status === 'DELIVERED';
+    if (statusFilter === 'CANCELLED') return o.status === 'CANCELLED' || o.status === 'RETURNED' || o.status === 'REFUNDED';
+    return o.status !== 'DELIVERED' && o.status !== 'CANCELLED' && o.status !== 'RETURNED' && o.status !== 'REFUNDED';
+  });
 
   if (!isLoggedIn) {
     return (
-      <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+      <View style={styles.safe}>
         {renderHeader()}
         <View style={styles.guestWrap}>
           <EmptyState title="Log in to see your orders" subtitle="Track deliveries, view invoices, and reorder in one tap." />
@@ -83,25 +83,46 @@ export function OrdersScreen() {
             <Text style={styles.loginBtnText}>Log In</Text>
           </Pressable>
         </View>
-      </SafeAreaView>
+      </View>
     );
   }
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+      <View style={styles.safe}>
         {renderHeader()}
         <LoadingView />
-      </SafeAreaView>
+      </View>
     );
   }
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+    <View style={styles.safe}>
       {renderHeader()}
+      <View style={styles.filterBar}>
+        {(
+          [
+            { key: 'ALL', label: 'All' },
+            { key: 'DELIVERED', label: 'Delivered' },
+            { key: 'IN_TRANSIT', label: 'In Transit' },
+            { key: 'CANCELLED', label: 'Cancelled' },
+          ] as const
+        ).map(tab => {
+          const active = statusFilter === tab.key;
+          return (
+            <Pressable
+              key={tab.key}
+              style={[styles.filterPill, active && styles.filterPillActive]}
+              onPress={() => setStatusFilter(tab.key)}
+            >
+              <Text style={[styles.filterPillText, active && styles.filterPillTextActive]}>{tab.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
       {error ? <ErrorBanner message={error} /> : null}
       <FlatList
-        data={orders}
+        data={filteredOrders}
         keyExtractor={item => String(item.id)}
         contentContainerStyle={orders.length === 0 ? styles.emptyContainer : styles.list}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} colors={[colors.primary]} />}
@@ -145,7 +166,7 @@ export function OrdersScreen() {
         }}
         ListEmptyComponent={<EmptyState title="No orders yet" subtitle="Your placed orders will show up here." />}
       />
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -172,12 +193,33 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: colors.primarySubtle,
-    borderWidth: 1,
-    borderColor: colors.border,
+    backgroundColor: 'rgba(255,255,255,0.12)',
     alignItems: 'center',
     justifyContent: 'center',
   },
+  filterBar: {
+    flexDirection: 'row',
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    backgroundColor: colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  filterPill: {
+    paddingHorizontal: 13,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: colors.lightBlueCard,
+    borderWidth: 1,
+    borderColor: colors.lightBlueBorder,
+  },
+  filterPillActive: {
+    backgroundColor: colors.navy,
+    borderColor: colors.navy,
+  },
+  filterPillText: { fontSize: 12, fontWeight: '700', color: colors.navy },
+  filterPillTextActive: { color: '#FFFFFF' },
   cartBadge: {
     position: 'absolute',
     top: -4,

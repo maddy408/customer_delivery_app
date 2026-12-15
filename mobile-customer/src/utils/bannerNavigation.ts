@@ -46,10 +46,7 @@ export function navigateToBannerDestination(navigation: Nav, banner?: Banner | n
 
   const categorySlugMatch = pathPart.match(/^\/category\/([^/]+)/);
   if (categorySlugMatch) {
-    navigation.navigate('Main', {
-      screen: 'Shop',
-      params: { categorySlug: decodeURIComponent(categorySlugMatch[1]) },
-    });
+    navigation.navigate('Shop', { categorySlug: decodeURIComponent(categorySlugMatch[1]) });
     return;
   }
 
@@ -60,15 +57,12 @@ export function navigateToBannerDestination(navigation: Nav, banner?: Banner | n
   const search = params.get('search');
   const categorySlug = params.get('category_slug');
 
-  navigation.navigate('Main', {
-    screen: 'Shop',
-    params: {
-      categoryId: categoryId ? Number(categoryId) : undefined,
-      categorySlug: categorySlug || undefined,
-      subcategoryId: subcategoryId ? Number(subcategoryId) : undefined,
-      brandId: brandId || undefined,
-      section: section || undefined,
-      search: search || undefined,
-    },
+  navigation.navigate('Shop', {
+    categoryId: categoryId ? Number(categoryId) : undefined,
+    categorySlug: categorySlug || undefined,
+    subcategoryId: subcategoryId ? Number(subcategoryId) : undefined,
+    brandId: brandId || undefined,
+    section: section || undefined,
+    search: search || undefined,
   });
 }

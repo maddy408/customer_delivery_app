@@ -24,7 +24,9 @@ export interface ProductSummary {
   category_id: number | null;
   category_ids: number[];
   primary_image: string | null;
+  image?: string | null;
   min_price: string | number | null;
+  price?: string | number | null;
   max_price: string | number | null;
   mrp: string | number | null;
   variant_count: number;
@@ -149,6 +151,7 @@ export interface HomeSection {
   type: string;
   section_key: string;
   item_limit: number;
+  sort_order?: number;
   title?: string;
   name?: string;
   is_active: number | boolean;

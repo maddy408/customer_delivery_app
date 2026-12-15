@@ -6,6 +6,7 @@ import { AuthProvider } from './src/store/AuthContext';
 import { CartProvider } from './src/store/CartContext';
 import { WishlistProvider } from './src/store/WishlistContext';
 import { RootNavigator } from './src/navigation/RootNavigator';
+import { PermissionOnboardingModals } from './src/components/PermissionOnboardingModals';
 import { useDeviceTokenRegistration } from './src/utils/useDeviceTokenRegistration';
 import { colors } from './src/config/theme';
 
@@ -48,9 +49,13 @@ function SplashOverlay({ onDone }: { onDone: () => void }) {
 
 function AppContent() {
   useDeviceTokenRegistration();
-  return <RootNavigator />;
+  return (
+    <>
+      <RootNavigator />
+      <PermissionOnboardingModals />
+    </>
+  );
 }
-
 export default function App() {
   const [showSplash, setShowSplash] = useState(true);
 

@@ -9,7 +9,9 @@ import { validateCoupon, type CouponValidationResult } from '../api/coupons';
 import { fetchAvailableCoupons, fetchDeliverySettings } from '../api/catalog';
 import { getApiErrorMessage, resolveImageUrl } from '../api/client';
 import { couponStorage } from '../utils/storage';
+import Icon from 'react-native-vector-icons/Feather';
 import { AppButton, EmptyState, ErrorBanner, QuantityStepper } from '../components/common';
+import { NavySilkHeader } from '../components/NavySilkHeader';
 import { colors } from '../config/theme';
 import { formatCurrency } from '../utils/formatters';
 import type { RootStackParamList } from '../navigation/types';
@@ -21,7 +23,7 @@ type Nav = NativeStackNavigationProp<RootStackParamList, 'Cart'>;
 export function CartScreen() {
   const navigation = useNavigation<Nav>();
   const { isLoggedIn } = useAuth();
-  const { cart, updateQuantity, removeItem } = useCart();
+  const { cart, updateQuantity, removeItem, clear } = useCart();
 
   const [couponCode, setCouponCode] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState<CouponValidationResult | null>(null);
@@ -99,14 +101,29 @@ export function CartScreen() {
 
   if (cart.items.length === 0) {
     return (
-      <SafeAreaView style={styles.safe}>
+      <View style={styles.safe}>
+        <NavySilkHeader
+          slim
+          title="My Cart"
+          onBack={navigation.canGoBack() ? () => navigation.goBack() : undefined}
+        />
         <EmptyState title="Your cart is empty" subtitle="Browse products and add something you like." />
-      </SafeAreaView>
+      </View>
     );
   }
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <View style={styles.safe}>
+      <NavySilkHeader
+        slim
+        title="My Cart"
+        onBack={navigation.canGoBack() ? () => navigation.goBack() : undefined}
+        rightContent={
+          <Pressable onPress={() => clear().catch(() => {})} hitSlop={8} style={styles.trashBtn}>
+            <Icon name="trash-2" size={18} color="#FFFFFF" />
+          </Pressable>
+        }
+      />
       {Number.isFinite(freeThreshold) && freeThreshold > 0 && standardFee > 0 ? (
         <View style={styles.freeDeliveryBar}>
           <Text style={styles.freeDeliveryText}>
@@ -185,11 +202,11 @@ export function CartScreen() {
               <SummaryRow label="Total" value={formatCurrency(grandTotal)} bold valueColor={colors.primary} />
             </View>
 
-            <AppButton label="Checkout →" onPress={handleCheckout} style={styles.checkoutBtn} />
+            <AppButton label="Proceed to Checkout →" onPress={handleCheckout} style={styles.checkoutBtn} />
           </View>
         }
       />
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -225,6 +242,7 @@ function SummaryRow({ label, value, bold, valueColor }: { label: string; value: 
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
+  trashBtn: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   list: { padding: 16 },
   row: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 16, padding: 14, marginBottom: 12, borderWidth: 1, borderColor: colors.border },
   rowImage: { width: 76, height: 76, borderRadius: 12, backgroundColor: colors.primarySubtle },

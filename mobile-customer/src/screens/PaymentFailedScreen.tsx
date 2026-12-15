@@ -28,7 +28,7 @@ export function PaymentFailedScreen() {
 
         <AppButton
           label="View My Orders"
-          onPress={() => navigation.reset({ index: 0, routes: [{ name: 'Main', params: { screen: 'Orders' } }] })}
+          onPress={() => navigation.reset({ index: 0, routes: [{ name: 'Main' }, { name: 'Orders' }] })}
           style={styles.btn}
         />
         <AppButton

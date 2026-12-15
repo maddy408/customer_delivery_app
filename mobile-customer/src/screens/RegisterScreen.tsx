@@ -1,16 +1,16 @@
 import React, { useState } from 'react';
 import {
-  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
+  StatusBar,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import Icon from 'react-native-vector-icons/Feather';
@@ -116,15 +116,36 @@ export function RegisterScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+    <View style={styles.safe}>
+      <StatusBar barStyle="light-content" />
+
+      {/* Top Royal Navy Blue Silk Wave + Gold Curve */}
+      <View pointerEvents="none" style={[styles.topWave, { height: 74 + insets.top }]}>
+        <View style={styles.topSilkOne} />
+        <View style={styles.topSilkTwo} />
+        <View style={styles.topGoldLine} />
+      </View>
+
+      {/* Bottom Royal Navy Blue Silk Wave + Gold Curve */}
+      <View pointerEvents="none" style={styles.bottomWave}>
+        <View style={styles.bottomSilkOne} />
+        <View style={styles.bottomGoldLine} />
+      </View>
+
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <ScrollView
-          contentContainerStyle={[styles.scroll, { paddingBottom: Math.max(32, insets.bottom + 20) }]}
+          contentContainerStyle={[
+            styles.scroll,
+            { paddingTop: Math.max(insets.top + 22, 42), paddingBottom: Math.max(48, insets.bottom + 32) },
+          ]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.heroHeader}>
-            <Image source={require('../images/logo.png')} style={styles.brandLogo} resizeMode="contain" />
+            <View style={styles.brandBadge}>
+              <View pointerEvents="none" style={styles.badgeHighlight} />
+              <Icon name="user-plus" size={26} color="#FFFFFF" />
+            </View>
             <Text style={styles.title}>Create Account</Text>
             <Text style={styles.subtitle}>Join Shop with Adams for fast delivery & offers</Text>
           </View>
@@ -139,6 +160,7 @@ export function RegisterScreen() {
             ) : null}
 
             <Field
+              labelIcon="user"
               icon="user"
               label="Full Name"
               value={fullName}
@@ -147,6 +169,7 @@ export function RegisterScreen() {
               placeholder="Your full name"
             />
             <Field
+              labelIcon="phone"
               prefix="+91"
               label="Mobile Number"
               value={mobileNumber}
@@ -157,6 +180,7 @@ export function RegisterScreen() {
               maxLength={10}
             />
             <Field
+              labelIcon="mail"
               icon="mail"
               label="Email (optional)"
               value={email}
@@ -167,6 +191,7 @@ export function RegisterScreen() {
               autoCapitalize="none"
             />
             <Field
+              labelIcon="lock"
               icon="lock"
               label="Password"
               value={password}
@@ -180,6 +205,7 @@ export function RegisterScreen() {
               rightLabel={showPassword ? 'Hide password' : 'Show password'}
             />
             <Field
+              labelIcon="shield"
               icon="shield"
               label="Confirm Password"
               value={confirmPassword}
@@ -193,6 +219,7 @@ export function RegisterScreen() {
               rightLabel={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
             />
             <Field
+              labelIcon="gift"
               icon="gift"
               label="Referral Code (optional)"
               value={referralCode}
@@ -204,6 +231,7 @@ export function RegisterScreen() {
 
             {otpSent && !otpVerified ? (
               <Field
+                labelIcon="key"
                 icon="key"
                 label="Enter OTP"
                 value={otp}
@@ -214,12 +242,12 @@ export function RegisterScreen() {
               />
             ) : null}
 
-            {!otpSent ? <AppButton label="Send OTP" onPress={handleSendOtp} loading={submitting} style={styles.submit} /> : null}
+            {!otpSent ? <AppButton label="Send OTP →" onPress={handleSendOtp} loading={submitting} style={styles.submit} /> : null}
             {otpSent && !otpVerified ? (
-              <AppButton label="Verify OTP" onPress={handleVerifyOtp} loading={submitting} style={styles.submit} />
+              <AppButton label="Verify OTP →" onPress={handleVerifyOtp} loading={submitting} style={styles.submit} />
             ) : null}
             {otpVerified ? (
-              <AppButton label="Create Account" onPress={handleCreateAccount} loading={submitting} style={styles.submit} />
+              <AppButton label="Create Account →" onPress={handleCreateAccount} loading={submitting} style={styles.submit} />
             ) : null}
           </View>
 
@@ -231,12 +259,13 @@ export function RegisterScreen() {
           </Text>
         </ScrollView>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </View>
   );
 }
 
 function Field(props: {
   label: string;
+  labelIcon?: string;
   value: string;
   onChangeText: (v: string) => void;
   placeholder: string;
@@ -253,15 +282,17 @@ function Field(props: {
 }) {
   return (
     <View style={styles.field}>
-      <Text style={styles.label}>{props.label}</Text>
+      <View style={styles.labelRow}>
+        {props.labelIcon ? <Icon name={props.labelIcon} size={13} color={colors.navy} /> : null}
+        <Text style={styles.label}>{props.label}</Text>
+      </View>
       <View style={[styles.inputWrap, props.editable === false && styles.inputDisabled]}>
         {props.prefix ? (
-          <>
+          <View style={styles.prefixPill}>
             <Text style={styles.prefix}>{props.prefix}</Text>
-            <View style={styles.prefixDivider} />
-          </>
+          </View>
         ) : props.icon ? (
-          <Icon name={props.icon} size={16} color={colors.textMuted} style={styles.leadingIcon} />
+          <Icon name={props.icon} size={16} color={colors.navy} style={styles.leadingIcon} />
         ) : null}
         <TextInput
           style={styles.inputInner}
@@ -294,35 +325,142 @@ function Field(props: {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
-  scroll: { flexGrow: 1, paddingHorizontal: 18, paddingTop: 18 },
-  heroHeader: { alignItems: 'center', marginBottom: 18 },
-  brandLogo: { width: 146, height: 66, marginBottom: 6 },
-  title: { fontSize: 23, fontWeight: '800', color: colors.text, textAlign: 'center' },
+  topWave: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: colors.navy,
+    borderBottomLeftRadius: 36,
+    borderBottomRightRadius: 36,
+    overflow: 'hidden',
+  },
+  topSilkOne: {
+    position: 'absolute',
+    top: -40,
+    right: -30,
+    width: 240,
+    height: 150,
+    borderRadius: 120,
+    backgroundColor: colors.navySilk,
+    opacity: 0.6,
+    transform: [{ rotate: '-15deg' }],
+  },
+  topSilkTwo: {
+    position: 'absolute',
+    top: -30,
+    left: -20,
+    width: 190,
+    height: 110,
+    borderRadius: 95,
+    backgroundColor: '#1E40AF',
+    opacity: 0.28,
+  },
+  topGoldLine: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: 3,
+    backgroundColor: colors.gold,
+    opacity: 0.85,
+  },
+  bottomWave: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: 44,
+    backgroundColor: colors.navy,
+    borderTopLeftRadius: 32,
+    borderTopRightRadius: 32,
+    overflow: 'hidden',
+  },
+  bottomSilkOne: {
+    position: 'absolute',
+    top: -12,
+    left: '20%',
+    width: 220,
+    height: 60,
+    borderRadius: 110,
+    backgroundColor: colors.navySilk,
+    opacity: 0.55,
+  },
+  bottomGoldLine: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 2.5,
+    backgroundColor: colors.gold,
+    opacity: 0.85,
+  },
+  scroll: { flexGrow: 1, paddingHorizontal: 18 },
+  heroHeader: { alignItems: 'center', marginBottom: 16 },
+  brandBadge: {
+    width: 62,
+    height: 62,
+    borderRadius: 18,
+    backgroundColor: colors.navy,
+    borderWidth: 2,
+    borderColor: colors.goldLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 10,
+    overflow: 'hidden',
+    shadowColor: colors.navy,
+    shadowOpacity: 0.25,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 6,
+  },
+  badgeHighlight: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: '45%',
+    backgroundColor: colors.navySilk,
+    opacity: 0.65,
+  },
+  title: { fontSize: 24, fontWeight: '900', color: colors.navy, textAlign: 'center' },
   subtitle: { fontSize: 13, color: colors.textMuted, textAlign: 'center', marginTop: 4 },
   card: {
     backgroundColor: colors.surface,
-    borderRadius: 20,
+    borderRadius: 24,
     padding: 18,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.lightBlueBorder,
+    shadowColor: colors.primary,
+    shadowOpacity: 0.1,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 4,
   },
-  field: { marginBottom: 14 },
-  label: { fontSize: 13, fontWeight: '600', color: colors.text, marginBottom: 6 },
+  field: { marginBottom: 13 },
+  labelRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 },
+  label: { fontSize: 13, fontWeight: '700', color: colors.navy },
   inputWrap: {
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-    backgroundColor: colors.background,
+    borderColor: colors.lightBlueBorder,
+    borderRadius: 999,
+    backgroundColor: '#FFFFFF',
     paddingHorizontal: 12,
-    minHeight: 48,
+    minHeight: 46,
   },
   inputDisabled: { opacity: 0.65 },
-  prefix: { fontSize: 14, fontWeight: '700', color: colors.text },
-  prefixDivider: { width: 1, height: 20, backgroundColor: colors.border, marginHorizontal: 10 },
+  prefixPill: {
+    backgroundColor: colors.lightBlueCard,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    marginRight: 10,
+  },
+  prefix: { fontSize: 13.5, fontWeight: '800', color: colors.navy },
   leadingIcon: { marginRight: 10 },
-  inputInner: { flex: 1, fontSize: 15, color: colors.text, paddingVertical: 11 },
+  inputInner: { flex: 1, fontSize: 14.5, color: colors.navy, paddingVertical: 10 },
   eyeBtn: { paddingLeft: 10, paddingVertical: 6 },
   submit: { marginTop: 8 },
   successBanner: {
@@ -330,11 +468,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     backgroundColor: '#dcfce7',
-    borderRadius: 10,
+    borderRadius: 12,
     padding: 12,
     marginBottom: 14,
   },
   successText: { flex: 1, color: '#166534', fontSize: 13, fontWeight: '600' },
-  loginPrompt: { textAlign: 'center', marginTop: 20, fontSize: 13.5, color: colors.textMuted },
-  link: { color: colors.primary, fontWeight: '700' },
+  loginPrompt: { textAlign: 'center', marginTop: 18, fontSize: 13.5, color: colors.textMuted },
+  link: { color: colors.navy, fontWeight: '800' },
 });

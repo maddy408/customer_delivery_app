@@ -161,7 +161,7 @@ export function HomeHero({
           </Text>
           <Pressable
             style={[styles.ctaBtn, { backgroundColor: '#FFFFFF' }]}
-            onPress={() => navigation.navigate('Main', { screen: 'Shop' })}
+            onPress={() => navigation.navigate('Shop')}
           >
             <Text style={[styles.ctaText, { color: colors.navy }]}>Shop now →</Text>
           </Pressable>

@@ -8,6 +8,7 @@ import { useAuth } from '../store/AuthContext';
 import { applyReferralCode, deleteAddress, fetchAddresses, fetchMe, updateProfile } from '../api/auth';
 import { getApiErrorMessage } from '../api/client';
 import { AppButton, ErrorBanner, LoadingView } from '../components/common';
+import { NavySilkHeader } from '../components/NavySilkHeader';
 import { colors } from '../config/theme';
 import type { RootStackParamList } from '../navigation/types';
 import type { Address, ReferralSummary } from '../types/auth';
@@ -104,26 +105,29 @@ export function ProfileScreen() {
 
   if (!isLoggedIn) {
     return (
-      <SafeAreaView style={styles.safe}>
+      <View style={styles.safe}>
+        <NavySilkHeader slim title="My Profile" />
         <View style={styles.guestBox}>
           <Text style={styles.guestTitle}>You're browsing as a guest</Text>
           <AppButton label="Log In" onPress={() => navigation.navigate('Login', { redirectTo: 'Main' })} style={styles.guestBtn} />
           <AppButton label="Create Account" variant="outline" onPress={() => navigation.navigate('Register')} style={styles.guestBtn} />
         </View>
-      </SafeAreaView>
+      </View>
     );
   }
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <View style={styles.topHeader}>
-          <Text style={styles.pageTitle}>Profile</Text>
-          <Pressable style={styles.signOutBtn} onPress={logout}>
-            <Icon name="log-out" size={16} color={colors.primary} />
-            <Text style={styles.signOutText}>Sign out</Text>
+    <View style={styles.safe}>
+      <NavySilkHeader
+        slim
+        title="My Profile"
+        rightContent={
+          <Pressable onPress={() => setEditing(prev => !prev)} hitSlop={8} style={styles.headerEditBtn}>
+            <Icon name={editing ? 'x' : 'settings'} size={18} color="#FFFFFF" />
           </Pressable>
-        </View>
+        }
+      />
+      <ScrollView contentContainerStyle={styles.scroll}>
 
         <View style={styles.userBanner}>
           <View style={styles.avatar}>
@@ -140,7 +144,7 @@ export function ProfileScreen() {
         </View>
 
         <View style={styles.statsRow}>
-          <Pressable style={styles.statCard} onPress={() => navigation.navigate('Main', { screen: 'Orders' })}>
+          <Pressable style={styles.statCard} onPress={() => navigation.navigate('Orders')}>
             <Text style={styles.statVal}>Orders</Text>
             <Text style={styles.statLabel}>Track active</Text>
           </Pressable>
@@ -164,7 +168,7 @@ export function ProfileScreen() {
           </View>
         ) : null}
 
-        <Pressable style={styles.menuRowCard} onPress={() => navigation.navigate('Main', { screen: 'Orders' })}>
+        <Pressable style={styles.menuRowCard} onPress={() => navigation.navigate('Orders')}>
           <View style={styles.menuIconWrap}>
             <Icon name="package" size={18} color={colors.navy} />
           </View>
@@ -271,8 +275,10 @@ export function ProfileScreen() {
             <Text style={styles.linkRow}>Terms & Conditions</Text>
           </Pressable>
         </View>
+
+        <AppButton label="Logout" onPress={logout} style={styles.logoutBtn} />
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -280,6 +286,8 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   scroll: { padding: 16, paddingBottom: 36 },
   topHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 },
+  headerEditBtn: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  logoutBtn: { marginTop: 6, marginBottom: 12 },
   pageTitle: { fontSize: 22, fontWeight: '900', color: colors.navy },
   signOutBtn: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   signOutText: { fontSize: 13.5, fontWeight: '700', color: colors.primary },

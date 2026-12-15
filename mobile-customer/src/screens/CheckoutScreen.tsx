@@ -13,6 +13,7 @@ import { createRazorpayOrder, verifyRazorpayPayment } from '../api/payments';
 import { couponStorage } from '../utils/storage';
 import { getApiErrorMessage } from '../api/client';
 import { AppButton, ErrorBanner, LoadingView } from '../components/common';
+import { NavySilkHeader } from '../components/NavySilkHeader';
 import { colors } from '../config/theme';
 import { formatCurrency } from '../utils/formatters';
 import type { RootStackParamList } from '../navigation/types';
@@ -258,14 +259,16 @@ export function CheckoutScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.safe}>
+      <View style={styles.safe}>
+        <NavySilkHeader slim title="Checkout" onBack={() => navigation.goBack()} />
         <LoadingView label="Loading checkout…" />
-      </SafeAreaView>
+      </View>
     );
   }
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <View style={styles.safe}>
+      <NavySilkHeader slim title="Checkout" onBack={() => navigation.goBack()} />
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           {error ? <ErrorBanner message={error} /> : null}
@@ -448,7 +451,7 @@ export function CheckoutScreen() {
           />
         </ScrollView>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </View>
   );
 }
 

@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Image, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { resolveImageUrl } from '../api/client';
 import { colors } from '../config/theme';
@@ -58,7 +58,11 @@ export function ProductCard({
     ? cart.items.filter(i => i.product_id === product.id).reduce((sum, i) => sum + Number(i.quantity || 0), 0)
     : Number(line?.quantity ?? 0);
 
-  const imageUri = resolveImageUrl(product.primary_image);
+  const imageUri = resolveImageUrl(product.primary_image || product.image);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [imageUri]);
 
   function handleToggleWishlist() {
     Animated.sequence([
@@ -109,7 +113,7 @@ export function ProductCard({
             <Image
               source={{ uri: imageUri }}
               style={[styles.image, outOfStock && styles.imageDim]}
-              resizeMode="cover"
+              resizeMode="contain"
               onError={() => setImgError(true)}
             />
           ) : (
@@ -186,7 +190,8 @@ export function ProductCard({
               </View>
             ) : (
               <Pressable style={styles.addBtn} onPress={handleAdd} hitSlop={4}>
-                <Text style={styles.addBtnText}>Add to cart</Text>
+                <View pointerEvents="none" style={styles.addBtnSheen} />
+                <Text style={styles.addBtnText}>Add to Cart</Text>
               </Pressable>
             )}
           </View>
@@ -203,14 +208,16 @@ const styles = StyleSheet.create({
     width: '100%',
     backgroundColor: colors.surface,
     borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.lightBlueBorder,
+    padding: 8,
     marginBottom: 14,
   },
   imageWrap: {
     aspectRatio: 1,
-    backgroundColor: colors.primarySubtle,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    padding: 6,
     overflow: 'hidden',
   },
   image: { width: '100%', height: '100%' },
@@ -281,11 +288,29 @@ const styles = StyleSheet.create({
   addBtn: {
     height: 36,
     borderRadius: 999,
-    backgroundColor: colors.primaryTint,
+    backgroundColor: colors.gold,
+    borderWidth: 1,
+    borderColor: colors.goldBorder,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
+    position: 'relative',
+    shadowColor: colors.goldBorder,
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
   },
-  addBtnText: { fontSize: 12.5, fontWeight: '700', color: colors.navy },
+  addBtnSheen: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: '45%',
+    backgroundColor: colors.goldShine,
+    opacity: 0.6,
+  },
+  addBtnText: { fontSize: 12.5, fontWeight: '800', color: colors.navy },
   stepper: {
     height: 36,
     borderRadius: 999,

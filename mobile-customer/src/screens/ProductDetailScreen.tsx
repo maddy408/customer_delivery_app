@@ -19,7 +19,9 @@ import { useAuth } from '../store/AuthContext';
 import { useCart } from '../store/CartContext';
 import { useWishlist } from '../store/WishlistContext';
 import { getOrCreateSessionId } from '../utils/storage';
+import Icon from 'react-native-vector-icons/Feather';
 import { AppButton, ErrorBanner, LoadingView, QuantityStepper, StarRating } from '../components/common';
+import { NavySilkHeader } from '../components/NavySilkHeader';
 import { colors } from '../config/theme';
 import { calcDiscountPercent, formatCurrency, formatDateTime, variantLabel } from '../utils/formatters';
 import type { RootStackParamList } from '../navigation/types';
@@ -153,6 +155,20 @@ export function ProductDetailScreen() {
     }
   }
 
+  async function handleBuyNow() {
+    if (!activeVariant || !product) return;
+    setAddError(null);
+    setAddingToCart(true);
+    try {
+      await addItem(activeVariant.id, product.id, quantity);
+      navigation.navigate('Checkout');
+    } catch (err) {
+      setAddError(getApiErrorMessage(err, 'Could not proceed to checkout.'));
+    } finally {
+      setAddingToCart(false);
+    }
+  }
+
   async function handleSubmitReview() {
     if (!product) return;
     if (!isLoggedIn) {
@@ -184,17 +200,19 @@ export function ProductDetailScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.safe}>
+      <View style={styles.safe}>
+        <NavySilkHeader slim onBack={() => navigation.goBack()} title="Product Details" />
         <LoadingView />
-      </SafeAreaView>
+      </View>
     );
   }
 
   if (!product) {
     return (
-      <SafeAreaView style={styles.safe}>
+      <View style={styles.safe}>
+        <NavySilkHeader slim onBack={() => navigation.goBack()} title="Product Details" />
         <ErrorBanner message={error ?? 'Product not found.'} />
-      </SafeAreaView>
+      </View>
     );
   }
 
@@ -207,7 +225,17 @@ export function ProductDetailScreen() {
   const wishlisted = isWishlisted(product.id);
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <View style={styles.safe}>
+      <NavySilkHeader
+        slim
+        onBack={() => navigation.goBack()}
+        title={product.name}
+        rightContent={
+          <Pressable onPress={() => toggle(product.id)} hitSlop={8} style={styles.headerHeartBtn}>
+            <Icon name="heart" size={18} color={wishlisted ? colors.gold : '#FFFFFF'} />
+          </Pressable>
+        }
+      />
       <ScrollView>
         <FlatList
           data={images}
@@ -215,8 +243,12 @@ export function ProductDetailScreen() {
           pagingEnabled
           showsHorizontalScrollIndicator={false}
           keyExtractor={(uri, idx) => `${uri}-${idx}`}
-          renderItem={({ item }) => <Image source={{ uri: resolveImageUrl(item) }} style={{ width, height: width }} resizeMode="cover" />}
-          ListEmptyComponent={<View style={[{ width, height: width }, styles.imagePlaceholder]} />}
+          renderItem={({ item }) => (
+            <View style={[styles.heroImgBox, { width, height: Math.min(width * 0.82, 320) }]}>
+              <Image source={{ uri: resolveImageUrl(item) }} style={styles.heroImg} resizeMode="contain" />
+            </View>
+          )}
+          ListEmptyComponent={<View style={[{ width, height: 280 }, styles.imagePlaceholder]} />}
         />
 
         <View style={styles.content}>
@@ -240,7 +272,11 @@ export function ProductDetailScreen() {
           <View style={styles.priceRow}>
             <Text style={styles.price}>{formatCurrency(retailPrice)}</Text>
             {mrp > retailPrice ? <Text style={styles.mrp}>{formatCurrency(mrp)}</Text> : null}
-            {discount > 0 ? <Text style={styles.discount}>{discount}% OFF</Text> : null}
+            {discount > 0 ? (
+              <View style={styles.discountPill}>
+                <Text style={styles.discount}>{discount}% OFF</Text>
+              </View>
+            ) : null}
           </View>
 
           {product.variants.length > 1 && (
@@ -262,20 +298,44 @@ export function ProductDetailScreen() {
             </View>
           )}
 
-          <View style={styles.qtyRow}>
-            <Text style={styles.sectionLabel}>Quantity</Text>
-            <QuantityStepper value={quantity} onChange={setQuantity} max={Math.max(1, stock)} />
-          </View>
-
           {addError ? <ErrorBanner message={addError} /> : null}
 
-          <AppButton
-            label={isOutOfStock ? 'Out of Stock' : 'Add to Cart'}
-            onPress={handleAddToCart}
-            disabled={isOutOfStock}
-            loading={addingToCart}
-            style={styles.addToCart}
-          />
+          <View style={styles.actionRow}>
+            <QuantityStepper value={quantity} onChange={setQuantity} max={Math.max(1, stock)} />
+            <AppButton
+              label={isOutOfStock ? 'Out of Stock' : 'Add to Cart'}
+              variant="gold"
+              onPress={handleAddToCart}
+              disabled={isOutOfStock}
+              loading={addingToCart}
+              style={styles.addToCartFlex}
+            />
+          </View>
+
+          {!isOutOfStock ? (
+            <AppButton
+              label="Buy Now"
+              variant="navy"
+              onPress={handleBuyNow}
+              disabled={addingToCart}
+              style={styles.buyNowBtn}
+            />
+          ) : null}
+
+          <View style={styles.trustGrid}>
+            <View style={styles.trustCard}>
+              <Icon name="feather" size={16} color={colors.success} />
+              <Text style={styles.trustLabel}>Fresh &{'\n'}Natural</Text>
+            </View>
+            <View style={styles.trustCard}>
+              <Icon name="shield" size={16} color={colors.primary} />
+              <Text style={styles.trustLabel}>Quality{'\n'}Checked</Text>
+            </View>
+            <View style={styles.trustCard}>
+              <Icon name="award" size={16} color={colors.goldDark} />
+              <Text style={styles.trustLabel}>Best{'\n'}Quality</Text>
+            </View>
+          </View>
 
           {isOutOfStock ? (
             <View style={styles.notifyBox}>
@@ -418,7 +478,7 @@ export function ProductDetailScreen() {
           </View>
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -460,7 +520,10 @@ function PolicySummary({
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
-  imagePlaceholder: { backgroundColor: '#e2e8f0' },
+  headerHeartBtn: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  heroImgBox: { backgroundColor: '#FFFFFF', padding: 14, alignItems: 'center', justifyContent: 'center' },
+  heroImg: { width: '100%', height: '100%' },
+  imagePlaceholder: { backgroundColor: colors.lightBlueCard },
   content: { padding: 16 },
   titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   name: { flex: 1, fontSize: 19, fontWeight: '800', color: colors.text },
@@ -468,18 +531,31 @@ const styles = StyleSheet.create({
   brand: { fontSize: 13, color: colors.textMuted, marginTop: 4 },
   ratingRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
   ratingText: { fontSize: 12, color: colors.textMuted },
-  priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: 10, marginTop: 12 },
-  price: { fontSize: 24, fontWeight: '800', color: colors.text },
+  priceRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12 },
+  price: { fontSize: 24, fontWeight: '800', color: colors.navy },
   mrp: { fontSize: 15, color: colors.textMuted, textDecorationLine: 'line-through' },
-  discount: { fontSize: 13, fontWeight: '700', color: colors.success },
+  discountPill: { backgroundColor: colors.gold, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  discount: { fontSize: 12, fontWeight: '800', color: colors.navy },
   variantSection: { marginTop: 18 },
   sectionLabel: { fontSize: 13, fontWeight: '700', color: colors.text, marginBottom: 8 },
   variantChip: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 10, borderWidth: 1, borderColor: colors.border, marginRight: 8, backgroundColor: colors.surface },
-  variantChipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  variantChipActive: { backgroundColor: colors.navy, borderColor: colors.navy },
   variantChipText: { fontSize: 13, fontWeight: '600', color: colors.text },
   variantChipTextActive: { color: '#fff' },
-  qtyRow: { marginTop: 18 },
-  addToCart: { marginTop: 18 },
+  actionRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 18 },
+  addToCartFlex: { flex: 1 },
+  buyNowBtn: { marginTop: 10 },
+  trustGrid: {
+    flexDirection: 'row',
+    marginTop: 16,
+    backgroundColor: colors.lightBlueCard,
+    borderWidth: 1,
+    borderColor: colors.lightBlueBorder,
+    borderRadius: 14,
+    paddingVertical: 12,
+  },
+  trustCard: { flex: 1, alignItems: 'center', gap: 5 },
+  trustLabel: { fontSize: 11, fontWeight: '700', color: colors.navy, textAlign: 'center', lineHeight: 14 },
   block: { marginTop: 24 },
   description: { fontSize: 13, color: colors.textMuted, lineHeight: 20 },
   bullet: { fontSize: 13, color: colors.textMuted, marginBottom: 4 },

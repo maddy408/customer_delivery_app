@@ -4,6 +4,8 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { MainTabNavigator } from './MainTabNavigator';
 import { LoginScreen } from '../screens/LoginScreen';
 import { RegisterScreen } from '../screens/RegisterScreen';
+import { ShopScreen } from '../screens/ShopScreen';
+import { OrdersScreen } from '../screens/OrdersScreen';
 import { ProductDetailScreen } from '../screens/ProductDetailScreen';
 import { WishlistScreen } from '../screens/WishlistScreen';
 import { CartScreen } from '../screens/CartScreen';
@@ -33,10 +35,12 @@ export function RootNavigator() {
         <Stack.Screen name="Main" component={MainTabNavigator} options={{ headerShown: false }} />
         <Stack.Screen name="Login" component={LoginScreen} options={{ headerShown: false }} />
         <Stack.Screen name="Register" component={RegisterScreen} options={{ headerShown: false }} />
-        <Stack.Screen name="ProductDetail" component={ProductDetailScreen} options={{ title: '' }} />
-        <Stack.Screen name="Wishlist" component={WishlistScreen} options={{ title: 'Wishlist' }} />
-        <Stack.Screen name="Cart" component={CartScreen} options={{ title: 'My Cart' }} />
-        <Stack.Screen name="Checkout" component={CheckoutScreen} options={{ title: 'Checkout' }} />
+        <Stack.Screen name="Shop" component={ShopScreen} options={{ headerShown: false }} />
+        <Stack.Screen name="Orders" component={OrdersScreen} options={{ headerShown: false }} />
+        <Stack.Screen name="ProductDetail" component={ProductDetailScreen} options={{ headerShown: false }} />
+        <Stack.Screen name="Wishlist" component={WishlistScreen} options={{ headerShown: false }} />
+        <Stack.Screen name="Cart" component={CartScreen} options={{ headerShown: false }} />
+        <Stack.Screen name="Checkout" component={CheckoutScreen} options={{ headerShown: false }} />
         <Stack.Screen name="PaymentSuccess" component={PaymentSuccessScreen} options={{ headerShown: false, gestureEnabled: false }} />
         <Stack.Screen name="PaymentFailed" component={PaymentFailedScreen} options={{ headerShown: false, gestureEnabled: false }} />
         <Stack.Screen name="OrderDetail" component={OrderDetailScreen} options={{ title: 'Order Details' }} />
