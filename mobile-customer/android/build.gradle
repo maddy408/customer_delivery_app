@@ -18,7 +18,7 @@ buildscript {
         // Needed for Firebase push notifications + Google Sign-In — add
         // android/app/google-services.json from your Firebase project
         // first, then uncomment this line AND the one in android/app/build.gradle.
-        // classpath("com.google.gms:google-services:4.4.2")
+        classpath("com.google.gms:google-services:4.4.2")
     }
 }
 

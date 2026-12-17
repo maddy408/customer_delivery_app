@@ -3,20 +3,20 @@ import {
   ActivityIndicator,
   FlatList,
   RefreshControl,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { fetchDeliveries } from '../api/deliveries';
 import { getApiErrorMessage } from '../api/client';
 import { DeliveryListItem } from '../components/DeliveryListItem';
 import { EmptyState, ErrorBanner, LoadingView } from '../components/common';
-import { colors } from '../config/theme';
+import { cardShadow, colors } from '../config/theme';
 import { DELIVERY_STATUS_FILTERS, type DeliveryListItem as DeliveryListItemType, type DeliveryStatus } from '../types/delivery';
 import type { DeliveriesStackParamList } from '../navigation/types';
 import { useDebouncedValue } from '../utils/useDebouncedValue';
@@ -83,15 +83,18 @@ export function DeliveriesListScreen() {
   const hasMore = items.length < total;
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={['bottom']}>
       <View style={styles.searchWrap}>
-        <TextInput
-          style={styles.search}
-          placeholder="Order #, customer, pincode…"
-          placeholderTextColor={colors.textMuted}
-          value={search}
-          onChangeText={setSearch}
-        />
+        <View style={[styles.searchBox, cardShadow]}>
+          <Text style={styles.searchIcon}>🔍</Text>
+          <TextInput
+            style={styles.search}
+            placeholder="Search order #, customer, pincode…"
+            placeholderTextColor={colors.textMuted}
+            value={search}
+            onChangeText={setSearch}
+          />
+        </View>
       </View>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filterRow} contentContainerStyle={styles.filterContent}>
@@ -119,14 +122,14 @@ export function DeliveriesListScreen() {
             <DeliveryListItem item={item} onPress={() => navigation.navigate('DeliveryDetail', { id: item.id })} />
           )}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={() => load({ page: 1, append: false, isRefresh: true })} colors={[colors.primary]} />
+            <RefreshControl refreshing={refreshing} onRefresh={() => load({ page: 1, append: false, isRefresh: true })} colors={[colors.navy]} />
           }
           onEndReachedThreshold={0.4}
           onEndReached={() => {
             if (hasMore && !loadingMore) load({ page: page + 1, append: true });
           }}
           ListEmptyComponent={<EmptyState title="No deliveries found" subtitle="Try a different status filter or search term." />}
-          ListFooterComponent={loadingMore ? <ActivityIndicator style={styles.footerSpinner} color={colors.primary} /> : undefined}
+          ListFooterComponent={loadingMore ? <ActivityIndicator style={styles.footerSpinner} color={colors.navy} /> : undefined}
         />
       )}
     </SafeAreaView>
@@ -135,18 +138,24 @@ export function DeliveriesListScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
-  searchWrap: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 },
-  search: {
+  searchWrap: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 10 },
+  searchBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 12,
-    paddingHorizontal: 14,
+    borderRadius: 14,
+    paddingHorizontal: 12,
+  },
+  searchIcon: { fontSize: 15, marginRight: 8 },
+  search: {
+    flex: 1,
     paddingVertical: 10,
     fontSize: 14,
     color: colors.text,
   },
-  filterRow: { flexGrow: 0, marginBottom: 8 },
+  filterRow: { flexGrow: 0, marginBottom: 10 },
   filterContent: { paddingHorizontal: 16, gap: 8 },
   filterChip: {
     paddingHorizontal: 14,
@@ -162,11 +171,11 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   filterChipActive: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
-    color: '#fff',
+    backgroundColor: colors.navy,
+    borderColor: colors.navy,
+    color: '#FFFFFF',
   },
-  listContent: { paddingVertical: 8, paddingBottom: 24 },
+  listContent: { paddingVertical: 6, paddingBottom: 24 },
   emptyContainer: { flexGrow: 1 },
   footerSpinner: { marginVertical: 16 },
 });

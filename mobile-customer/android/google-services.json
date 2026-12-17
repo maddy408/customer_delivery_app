@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1071658443475",
+    "project_id": "shop-with-adams",
+    "storage_bucket": "shop-with-adams.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1071658443475:android:f1cf1ce24646c7cad8aa26",
+        "android_client_info": {
+          "package_name": "com.adamsecommerce.mobilecustomer"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDsrmHPJ5FMFAzVc6xSdjwXOjCs2J6DnzE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

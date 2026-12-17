@@ -4,5 +4,5 @@ import Config from 'react-native-config';
 export const env = {
   API_BASE_URL: (Config.API_BASE_URL ?? 'https://shopadams.in/api').replace(/\/+$/, ''),
   RAZORPAY_KEY_ID: Config.RAZORPAY_KEY_ID || 'rzp_test_Tu4wKsZYsSCs4f',
-  GOOGLE_WEB_CLIENT_ID: Config.GOOGLE_WEB_CLIENT_ID || '139043764528-703jqi8ciil5p15vu61pn4ajlhsfvk8k.apps.googleusercontent.com',
+  GOOGLE_WEB_CLIENT_ID: Config.GOOGLE_WEB_CLIENT_ID || '1071658443475-pigle4gt253g7i6stffedg14e6tv2ru3.apps.googleusercontent.com',
 };

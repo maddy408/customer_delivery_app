@@ -115,3 +115,51 @@ export async function submitOrderReturn(id: number, formData: FormData): Promise
   });
   return res.data.return ?? null;
 }
+
+export interface CustomerInvoiceResponse {
+  invoice: {
+    id: number;
+    invoice_no: string;
+    subtotal: number | string;
+    discount_total: number | string;
+    tax_total: number | string;
+    shipping_total: number | string;
+    grand_total: number | string;
+    payment_method?: string | null;
+    payment_status?: string | null;
+    created_at: string;
+    items: Array<{
+      id: number;
+      product_name_snapshot: string;
+      variant_label_snapshot?: string | null;
+      quantity: number;
+      unit_price: number | string;
+      tax_amount: number | string;
+      line_total: number | string;
+    }>;
+  };
+  order: {
+    id: number;
+    order_no: string;
+    shipping_name?: string;
+    shipping_phone?: string;
+    shipping_line1?: string;
+    shipping_line2?: string;
+    shipping_city_district?: string;
+    shipping_state?: string;
+    shipping_pincode?: string;
+  };
+  store?: {
+    store_name?: string;
+    phone?: string;
+    address?: string;
+    city?: string;
+    state?: string;
+    pincode?: string;
+  } | null;
+}
+
+export async function fetchOrderInvoice(orderId: number): Promise<CustomerInvoiceResponse> {
+  const res = await api.get<CustomerInvoiceResponse>(`/customers/orders/${orderId}/invoice`);
+  return res.data;
+}

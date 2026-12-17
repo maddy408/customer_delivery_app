@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { SafeAreaView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../store/AuthContext';
 import { AppButton } from '../components/common';
-import { colors } from '../config/theme';
+import { cardShadow, colors } from '../config/theme';
 
 export function ProfileScreen() {
   const { user, isDriverOnly, logout } = useAuth();
@@ -18,17 +19,29 @@ export function ProfileScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <View style={styles.content}>
+    <SafeAreaView style={styles.safe} edges={['top']}>
+      <View style={styles.hero}>
         <View style={styles.avatar}>
           <Text style={styles.avatarText}>{(user?.name ?? '?').charAt(0).toUpperCase()}</Text>
         </View>
         <Text style={styles.name}>{user?.name ?? 'Driver'}</Text>
-        <Text style={styles.role}>{isDriverOnly ? 'Delivery Driver' : user?.role ?? ''}</Text>
+        <View style={styles.rolePill}>
+          <Text style={styles.role}>{isDriverOnly ? 'Delivery Partner' : user?.role ?? 'Staff'}</Text>
+        </View>
+      </View>
 
-        <View style={styles.statusCard}>
+      <View style={styles.content}>
+        <View style={[styles.statusCard, cardShadow]}>
           <View style={styles.statusDot} />
-          <Text style={styles.statusText}>Active — receiving assigned deliveries</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.statusTitle}>Duty Status: Active</Text>
+            <Text style={styles.statusText}>Receiving assigned deliveries &amp; COD updates</Text>
+          </View>
+        </View>
+
+        <View style={[styles.infoCard, cardShadow]}>
+          <Text style={styles.infoLabel}>App</Text>
+          <Text style={styles.infoValue}>Adams Delivery Partner</Text>
         </View>
 
         <AppButton label="Log Out" variant="danger" onPress={handleLogout} loading={loggingOut} style={styles.logoutButton} />
@@ -38,33 +51,63 @@ export function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
-  content: { flex: 1, alignItems: 'center', padding: 24, paddingTop: 48 },
+  safe: { flex: 1, backgroundColor: colors.navy },
+  hero: {
+    backgroundColor: colors.navy,
+    alignItems: 'center',
+    paddingTop: 22,
+    paddingBottom: 28,
+    paddingHorizontal: 20,
+    borderBottomLeftRadius: 28,
+    borderBottomRightRadius: 28,
+  },
   avatar: {
     width: 84,
     height: 84,
     borderRadius: 42,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.gold,
+    borderWidth: 3,
+    borderColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 16,
+    marginBottom: 14,
   },
-  avatarText: { fontSize: 32, fontWeight: '800', color: '#fff' },
-  name: { fontSize: 20, fontWeight: '800', color: colors.text },
-  role: { fontSize: 14, color: colors.textMuted, marginTop: 4, marginBottom: 24 },
+  avatarText: { fontSize: 34, fontWeight: '800', color: colors.navy },
+  name: { fontSize: 21, fontWeight: '800', color: '#FFFFFF' },
+  rolePill: {
+    marginTop: 6,
+    backgroundColor: 'rgba(255,255,255,0.14)',
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  role: { fontSize: 12, fontWeight: '700', color: '#E2E8F0' },
+  content: { flex: 1, backgroundColor: colors.background, padding: 20 },
   statusCard: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    marginBottom: 32,
-    width: '100%',
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 14,
   },
-  statusDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.success, marginRight: 10 },
-  statusText: { fontSize: 13, fontWeight: '600', color: colors.text },
+  statusDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.success, marginRight: 12 },
+  statusTitle: { fontSize: 14, fontWeight: '800', color: colors.text },
+  statusText: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
+  infoCard: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 24,
+  },
+  infoLabel: { fontSize: 13, fontWeight: '700', color: colors.textMuted },
+  infoValue: { fontSize: 13.5, fontWeight: '800', color: colors.navy },
   logoutButton: { width: '100%', marginTop: 'auto' },
 });

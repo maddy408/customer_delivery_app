@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors } from '../config/theme';
+import { cardShadow, colors } from '../config/theme';
 import { formatCurrency } from '../utils/formatters';
 
 interface Props {
@@ -8,52 +8,82 @@ interface Props {
   count: number;
   amount?: number;
   accent?: string;
+  icon?: string;
 }
 
-export function SummaryCard({ label, count, amount, accent = colors.primary }: Props) {
+export function SummaryCard({ label, count, amount, accent = colors.primary, icon }: Props) {
   return (
-    <View style={styles.card}>
-      <View style={[styles.accentBar, { backgroundColor: accent }]} />
+    <View style={[styles.card, cardShadow]}>
+      <View style={styles.topRow}>
+        <View style={[styles.iconBadge, { backgroundColor: `${accent}18` }]}>
+          <Text style={styles.iconText}>{icon ?? '📦'}</Text>
+        </View>
+        <View style={[styles.dot, { backgroundColor: accent }]} />
+      </View>
       <Text style={styles.count}>{count}</Text>
-      <Text style={styles.label}>{label}</Text>
-      {amount !== undefined && <Text style={styles.amount}>{formatCurrency(amount)}</Text>}
+      <Text style={styles.label} numberOfLines={1}>
+        {label}
+      </Text>
+      {amount !== undefined && (
+        <View style={styles.amountPill}>
+          <Text style={[styles.amount, { color: accent }]}>{formatCurrency(amount)}</Text>
+        </View>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    flexBasis: '48%',
+    flexBasis: '48.2%',
     backgroundColor: colors.surface,
-    borderRadius: 14,
-    padding: 14,
+    borderRadius: 18,
+    padding: 15,
     marginBottom: 12,
     borderWidth: 1,
     borderColor: colors.border,
-    overflow: 'hidden',
   },
-  accentBar: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    bottom: 0,
-    width: 4,
+  topRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 10,
+  },
+  iconBadge: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  iconText: {
+    fontSize: 18,
+  },
+  dot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
   },
   count: {
-    fontSize: 26,
+    fontSize: 28,
     fontWeight: '800',
     color: colors.text,
+    letterSpacing: -0.5,
   },
   label: {
-    fontSize: 13,
+    fontSize: 12,
     color: colors.textMuted,
     marginTop: 2,
-    fontWeight: '600',
+    fontWeight: '700',
+  },
+  amountPill: {
+    marginTop: 8,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: '#F1F5F9',
   },
   amount: {
     fontSize: 13,
-    color: colors.primary,
-    marginTop: 6,
-    fontWeight: '700',
+    fontWeight: '800',
   },
 });

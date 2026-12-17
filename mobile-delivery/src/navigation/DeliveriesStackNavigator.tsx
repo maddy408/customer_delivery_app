@@ -11,12 +11,13 @@ export function DeliveriesStackNavigator() {
   return (
     <Stack.Navigator
       screenOptions={{
-        headerStyle: { backgroundColor: colors.surface },
-        headerTintColor: colors.text,
+        headerStyle: { backgroundColor: colors.navy },
+        headerTintColor: '#FFFFFF',
+        headerTitleStyle: { fontWeight: '800', fontSize: 17 },
         headerShadowVisible: false,
       }}
     >
-      <Stack.Screen name="DeliveriesList" component={DeliveriesListScreen} options={{ title: 'Deliveries' }} />
+      <Stack.Screen name="DeliveriesList" component={DeliveriesListScreen} options={{ title: 'My Deliveries' }} />
       <Stack.Screen name="DeliveryDetail" component={DeliveryDetailScreen} options={{ title: 'Delivery Details' }} />
     </Stack.Navigator>
   );

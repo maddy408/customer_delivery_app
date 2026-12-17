@@ -115,130 +115,87 @@ export function ProfileScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <ScrollView contentContainerStyle={styles.scroll}>
-        <View style={styles.avatarSection}>
+        <View style={styles.topHeader}>
+          <Text style={styles.pageTitle}>Profile</Text>
+          <Pressable style={styles.signOutBtn} onPress={logout}>
+            <Icon name="log-out" size={16} color={colors.primary} />
+            <Text style={styles.signOutText}>Sign out</Text>
+          </Pressable>
+        </View>
+
+        <View style={styles.userBanner}>
           <View style={styles.avatar}>
             <Text style={styles.avatarText}>{(customer?.name ?? '?').charAt(0).toUpperCase()}</Text>
           </View>
-          <Text style={styles.name}>{customer?.name}</Text>
-          <Text style={styles.phone}>{customer?.phone}</Text>
-        </View>
-
-        <View style={styles.quickGrid}>
-          <Pressable style={styles.quickCard} onPress={() => navigation.navigate('Main', { screen: 'Orders' })}>
-            <Icon name="package" size={20} color={colors.primary} />
-            <Text style={styles.quickTitle}>My Orders</Text>
-            <Text style={styles.quickSub}>Track & manage</Text>
-          </Pressable>
-          <Pressable style={styles.quickCard} onPress={() => navigation.navigate('Wishlist')}>
-            <Icon name="heart" size={20} color={colors.primary} />
-            <Text style={styles.quickTitle}>Wishlist</Text>
-            <Text style={styles.quickSub}>Saved items</Text>
-          </Pressable>
-          <Pressable style={styles.quickCard} onPress={() => navigation.navigate('Notifications')}>
-            <Icon name="bell" size={20} color={colors.primary} />
-            <Text style={styles.quickTitle}>Notifications</Text>
-            <Text style={styles.quickSub}>Order updates</Text>
-          </Pressable>
-          <Pressable style={styles.quickCard} onPress={() => navigation.navigate('AddressForm', {})}>
-            <Icon name="map-pin" size={20} color={colors.primary} />
-            <Text style={styles.quickTitle}>Addresses</Text>
-            <Text style={styles.quickSub}>{addresses.length} saved</Text>
-          </Pressable>
-        </View>
-
-        <View style={styles.card}>
-          <View style={styles.cardHeader}>
-            <Text style={styles.sectionTitle}>Profile</Text>
-            <Text style={styles.editLink} onPress={() => setEditing(prev => !prev)}>
-              {editing ? 'Cancel' : 'Edit'}
-            </Text>
+          <View style={styles.userMeta}>
+            <Text style={styles.name}>{customer?.name}</Text>
+            <Text style={styles.phone}>{customer?.email || customer?.phone}</Text>
+            <Text style={styles.memberSub}>{customer?.phone ? `+91 ${customer.phone}` : 'Adams Member'}</Text>
           </View>
-          {profileError ? <ErrorBanner message={profileError} /> : null}
-          {editing ? (
-            <>
-              <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="Full name" placeholderTextColor={colors.textMuted} />
-              <TextInput style={styles.input} value={email} onChangeText={setEmail} placeholder="Email (optional)" placeholderTextColor={colors.textMuted} keyboardType="email-address" />
-              <AppButton label="Save Changes" onPress={handleSaveProfile} loading={savingProfile} />
-            </>
-          ) : (
-            <Text style={styles.infoText}>{customer?.email ?? 'No email on file'}</Text>
-          )}
-        </View>
-
-        <View style={styles.quickGrid}>
-          <Pressable style={styles.quickCard} onPress={() => navigation.navigate('Main', { screen: 'Orders' })}>
-            <Icon name="package" size={20} color={colors.primary} />
-            <Text style={styles.quickTitle}>My Orders</Text>
-            <Text style={styles.quickSub}>Track & manage</Text>
-          </Pressable>
-          <Pressable style={styles.quickCard} onPress={() => navigation.navigate('Wishlist')}>
-            <Icon name="heart" size={20} color={colors.primary} />
-            <Text style={styles.quickTitle}>Wishlist</Text>
-            <Text style={styles.quickSub}>Saved items</Text>
-          </Pressable>
-          <Pressable style={styles.quickCard} onPress={() => navigation.navigate('Notifications')}>
-            <Icon name="bell" size={20} color={colors.primary} />
-            <Text style={styles.quickTitle}>Notifications</Text>
-            <Text style={styles.quickSub}>Order updates</Text>
-          </Pressable>
-          <Pressable style={styles.quickCard} onPress={() => navigation.navigate('AddressForm', {})}>
-            <Icon name="map-pin" size={20} color={colors.primary} />
-            <Text style={styles.quickTitle}>Addresses</Text>
-            <Text style={styles.quickSub}>{addresses.length} saved</Text>
+          <Pressable onPress={() => setEditing(prev => !prev)} hitSlop={8}>
+            <Icon name={editing ? 'x' : 'edit-2'} size={16} color={colors.primary} />
           </Pressable>
         </View>
 
-        <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Referral Program</Text>
-          {referral ? (
-            <>
-              <Text style={styles.referralCode}>{referral.referral_code}</Text>
-              <Text style={styles.infoText}>Share this code with friends and both of you get a discount.</Text>
-            </>
-          ) : (
-            <Text style={styles.infoText}>Share your referral code with friends and both of you get a discount.</Text>
-          )}
-          <AppButton label="Share Referral" variant="outline" onPress={handleShareReferral} disabled={!referral} style={{ marginTop: 10 }} />
-          <View style={styles.referralApplyRow}>
-            <TextInput
-              style={styles.referralApplyInput}
-              placeholder="Have a friend's referral code?"
-              placeholderTextColor={colors.textMuted}
-              value={referralInput}
-              onChangeText={setReferralInput}
-              autoCapitalize="characters"
-            />
-            <AppButton label="Apply" loading={applyingReferral} onPress={handleApplyReferral} style={styles.referralApplyBtn} />
+        <View style={styles.statsRow}>
+          <Pressable style={styles.statCard} onPress={() => navigation.navigate('Main', { screen: 'Orders' })}>
+            <Text style={styles.statVal}>Orders</Text>
+            <Text style={styles.statLabel}>Track active</Text>
+          </Pressable>
+          <Pressable style={styles.statCard} onPress={() => navigation.navigate('Wishlist')}>
+            <Text style={styles.statVal}>Wishlist</Text>
+            <Text style={styles.statLabel}>Saved items</Text>
+          </Pressable>
+          <Pressable style={styles.statCard} onPress={() => navigation.navigate('AddressForm', {})}>
+            <Text style={styles.statVal}>{addresses.length}</Text>
+            <Text style={styles.statLabel}>Addresses</Text>
+          </Pressable>
+        </View>
+
+        {editing ? (
+          <View style={styles.card}>
+            <Text style={styles.sectionTitle}>Edit Profile</Text>
+            {profileError ? <ErrorBanner message={profileError} /> : null}
+            <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="Full name" placeholderTextColor={colors.textMuted} />
+            <TextInput style={styles.input} value={email} onChangeText={setEmail} placeholder="Email (optional)" placeholderTextColor={colors.textMuted} keyboardType="email-address" />
+            <AppButton label="Save Changes" onPress={handleSaveProfile} loading={savingProfile} />
           </View>
-          {referralMsg ? (
-            <Text style={[styles.referralStatus, referralMsg.ok ? styles.referralOk : styles.referralErr]}>{referralMsg.text}</Text>
-          ) : null}
-        </View>
+        ) : null}
 
-        <View style={styles.quickGrid}>
-          <Pressable style={styles.quickCard} onPress={() => navigation.navigate('Main', { screen: 'Orders' })}>
-            <Icon name="package" size={20} color={colors.primary} />
-            <Text style={styles.quickTitle}>My Orders</Text>
-            <Text style={styles.quickSub}>Track & manage</Text>
-          </Pressable>
-          <Pressable style={styles.quickCard} onPress={() => navigation.navigate('Wishlist')}>
-            <Icon name="heart" size={20} color={colors.primary} />
-            <Text style={styles.quickTitle}>Wishlist</Text>
-            <Text style={styles.quickSub}>Saved items</Text>
-          </Pressable>
-          <Pressable style={styles.quickCard} onPress={() => navigation.navigate('Notifications')}>
-            <Icon name="bell" size={20} color={colors.primary} />
-            <Text style={styles.quickTitle}>Notifications</Text>
-            <Text style={styles.quickSub}>Order updates</Text>
-          </Pressable>
-          <Pressable style={styles.quickCard} onPress={() => navigation.navigate('AddressForm', {})}>
-            <Icon name="map-pin" size={20} color={colors.primary} />
-            <Text style={styles.quickTitle}>Addresses</Text>
-            <Text style={styles.quickSub}>{addresses.length} saved</Text>
-          </Pressable>
-        </View>
+        <Pressable style={styles.menuRowCard} onPress={() => navigation.navigate('Main', { screen: 'Orders' })}>
+          <View style={styles.menuIconWrap}>
+            <Icon name="package" size={18} color={colors.navy} />
+          </View>
+          <View style={styles.menuBody}>
+            <Text style={styles.menuTitle}>My Orders</Text>
+            <Text style={styles.menuSub}>Track, return or buy again</Text>
+          </View>
+          <Icon name="chevron-right" size={18} color={colors.textMuted} />
+        </Pressable>
+
+        <Pressable style={styles.menuRowCard} onPress={() => navigation.navigate('Wishlist')}>
+          <View style={styles.menuIconWrap}>
+            <Icon name="heart" size={18} color={colors.navy} />
+          </View>
+          <View style={styles.menuBody}>
+            <Text style={styles.menuTitle}>Saved Wishlist</Text>
+            <Text style={styles.menuSub}>Items saved for later</Text>
+          </View>
+          <Icon name="chevron-right" size={18} color={colors.textMuted} />
+        </Pressable>
+
+        <Pressable style={styles.menuRowCard} onPress={() => navigation.navigate('Notifications')}>
+          <View style={styles.menuIconWrap}>
+            <Icon name="bell" size={18} color={colors.navy} />
+          </View>
+          <View style={styles.menuBody}>
+            <Text style={styles.menuTitle}>Notifications</Text>
+            <Text style={styles.menuSub}>Order updates & offers</Text>
+          </View>
+          <Icon name="chevron-right" size={18} color={colors.textMuted} />
+        </Pressable>
 
         <View style={styles.card}>
           <View style={styles.cardHeader}>
@@ -275,30 +232,35 @@ export function ProfileScreen() {
           )}
         </View>
 
-        <View style={styles.quickGrid}>
-          <Pressable style={styles.quickCard} onPress={() => navigation.navigate('Main', { screen: 'Orders' })}>
-            <Icon name="package" size={20} color={colors.primary} />
-            <Text style={styles.quickTitle}>My Orders</Text>
-            <Text style={styles.quickSub}>Track & manage</Text>
-          </Pressable>
-          <Pressable style={styles.quickCard} onPress={() => navigation.navigate('Wishlist')}>
-            <Icon name="heart" size={20} color={colors.primary} />
-            <Text style={styles.quickTitle}>Wishlist</Text>
-            <Text style={styles.quickSub}>Saved items</Text>
-          </Pressable>
-          <Pressable style={styles.quickCard} onPress={() => navigation.navigate('Notifications')}>
-            <Icon name="bell" size={20} color={colors.primary} />
-            <Text style={styles.quickTitle}>Notifications</Text>
-            <Text style={styles.quickSub}>Order updates</Text>
-          </Pressable>
-          <Pressable style={styles.quickCard} onPress={() => navigation.navigate('AddressForm', {})}>
-            <Icon name="map-pin" size={20} color={colors.primary} />
-            <Text style={styles.quickTitle}>Addresses</Text>
-            <Text style={styles.quickSub}>{addresses.length} saved</Text>
-          </Pressable>
+        <View style={styles.card}>
+          <Text style={styles.sectionTitle}>Referral Program</Text>
+          {referral ? (
+            <>
+              <Text style={styles.referralCode}>{referral.referral_code}</Text>
+              <Text style={styles.infoText}>Share this code with friends and both of you get a discount.</Text>
+            </>
+          ) : (
+            <Text style={styles.infoText}>Share your referral code with friends and both of you get a discount.</Text>
+          )}
+          <AppButton label="Share Referral" variant="outline" onPress={handleShareReferral} disabled={!referral} style={{ marginTop: 10 }} />
+          <View style={styles.referralApplyRow}>
+            <TextInput
+              style={styles.referralApplyInput}
+              placeholder="Have a friend's referral code?"
+              placeholderTextColor={colors.textMuted}
+              value={referralInput}
+              onChangeText={setReferralInput}
+              autoCapitalize="characters"
+            />
+            <AppButton label="Apply" loading={applyingReferral} onPress={handleApplyReferral} style={styles.referralApplyBtn} />
+          </View>
+          {referralMsg ? (
+            <Text style={[styles.referralStatus, referralMsg.ok ? styles.referralOk : styles.referralErr]}>{referralMsg.text}</Text>
+          ) : null}
         </View>
 
         <View style={styles.card}>
+          <Text style={styles.sectionTitle}>Help & Policies</Text>
           <Pressable onPress={() => navigation.navigate('Policy', { slug: 'privacy-policy', title: 'Privacy Policy' })}>
             <Text style={styles.linkRow}>Privacy Policy</Text>
           </Pressable>
@@ -309,8 +271,6 @@ export function ProfileScreen() {
             <Text style={styles.linkRow}>Terms & Conditions</Text>
           </Pressable>
         </View>
-
-        <AppButton label="Log Out" variant="danger" onPress={logout} style={styles.logoutBtn} />
       </ScrollView>
     </SafeAreaView>
   );
@@ -318,46 +278,83 @@ export function ProfileScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
-  scroll: { padding: 16, paddingBottom: 32 },
+  scroll: { padding: 16, paddingBottom: 36 },
+  topHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 },
+  pageTitle: { fontSize: 22, fontWeight: '900', color: colors.navy },
+  signOutBtn: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  signOutText: { fontSize: 13.5, fontWeight: '700', color: colors.primary },
   guestBox: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  guestTitle: { fontSize: 15, fontWeight: '700', color: colors.text, marginBottom: 20 },
+  guestTitle: { fontSize: 15, fontWeight: '700', color: colors.navy, marginBottom: 20 },
   guestBtn: { width: '100%', marginBottom: 10 },
-  avatarSection: { alignItems: 'center', marginBottom: 20 },
-  avatar: { width: 76, height: 76, borderRadius: 38, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
-  avatarText: { fontSize: 28, fontWeight: '800', color: '#fff' },
-  name: { fontSize: 18, fontWeight: '800', color: colors.text },
-  phone: { fontSize: 13, color: colors.textMuted, marginTop: 2 },
-  card: { backgroundColor: colors.surface, borderRadius: 14, padding: 16, marginBottom: 14, borderWidth: 1, borderColor: colors.border },
+  userBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.primaryTint,
+    borderRadius: 18,
+    padding: 16,
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: '#D6E0FA',
+    gap: 14,
+  },
+  avatar: { width: 58, height: 58, borderRadius: 29, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { fontSize: 22, fontWeight: '900', color: colors.gold },
+  userMeta: { flex: 1 },
+  name: { fontSize: 17, fontWeight: '800', color: colors.navy },
+  phone: { fontSize: 12.5, color: colors.textMuted, marginTop: 2 },
+  memberSub: { fontSize: 12, fontWeight: '700', color: colors.primary, marginTop: 2 },
+  statsRow: { flexDirection: 'row', gap: 10, marginBottom: 14 },
+  statCard: {
+    flex: 1,
+    backgroundColor: colors.surface,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingVertical: 14,
+    alignItems: 'center',
+  },
+  statVal: { fontSize: 16, fontWeight: '900', color: colors.navy },
+  statLabel: { fontSize: 11.5, color: colors.textMuted, marginTop: 2, fontWeight: '600' },
+  menuRowCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 14,
+    marginBottom: 10,
+    gap: 12,
+  },
+  menuIconWrap: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.primaryTint,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  menuBody: { flex: 1 },
+  menuTitle: { fontSize: 14.5, fontWeight: '800', color: colors.navy },
+  menuSub: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
+  card: { backgroundColor: colors.surface, borderRadius: 16, padding: 16, marginBottom: 12, borderWidth: 1, borderColor: colors.border },
   cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
-  sectionTitle: { fontSize: 14, fontWeight: '800', color: colors.text },
-  editLink: { fontSize: 12, fontWeight: '700', color: colors.primary },
+  sectionTitle: { fontSize: 14.5, fontWeight: '800', color: colors.navy, marginBottom: 6 },
+  editLink: { fontSize: 12.5, fontWeight: '700', color: colors.primary },
   infoText: { fontSize: 13, color: colors.textMuted },
-  referralCode: { fontSize: 18, fontWeight: '800', color: colors.primary, letterSpacing: 1, marginBottom: 4 },
+  referralCode: { fontSize: 18, fontWeight: '900', color: colors.primary, letterSpacing: 1, marginBottom: 4 },
   referralApplyRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
-  referralApplyInput: { flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 12, fontSize: 13, color: colors.text, backgroundColor: colors.primarySubtle },
+  referralApplyInput: { flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 999, paddingHorizontal: 14, fontSize: 13, color: colors.navy, backgroundColor: colors.primarySubtle },
   referralApplyBtn: { paddingHorizontal: 16 },
   referralStatus: { marginTop: 8, fontSize: 12, fontWeight: '600' },
   referralOk: { color: colors.success },
   referralErr: { color: colors.danger },
-  input: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 13, color: colors.text, marginBottom: 10 },
+  input: { borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontSize: 13, color: colors.navy, backgroundColor: colors.primarySubtle, marginBottom: 10 },
   addressRow: { flexDirection: 'row', paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.border },
-  addressName: { fontSize: 13, fontWeight: '700', color: colors.text },
+  addressName: { fontSize: 13, fontWeight: '700', color: colors.navy },
   addressLine: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
   addressActions: { justifyContent: 'center', gap: 6 },
   actionLink: { fontSize: 12, fontWeight: '700', color: colors.primary, textAlign: 'right' },
   deleteLink: { color: colors.danger },
-  linkRow: { fontSize: 13, color: colors.text, paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.border },
-  logoutBtn: { marginTop: 4 },
-  quickGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 10, marginBottom: 14 },
-  quickCard: {
-    width: '48.5%',
-    backgroundColor: colors.surface,
-    borderRadius: 14,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: colors.border,
-    gap: 4,
-  },
-  quickTitle: { fontSize: 13.5, fontWeight: '800', color: colors.text, marginTop: 4 },
-  quickSub: { fontSize: 11.5, color: colors.textMuted },
+  linkRow: { fontSize: 13, fontWeight: '600', color: colors.navy, paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.border },
 });

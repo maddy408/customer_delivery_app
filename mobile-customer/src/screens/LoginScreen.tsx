@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -194,10 +195,7 @@ export function LoginScreen() {
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.heroHeader}>
-            <View style={styles.brandBadge}>
-              <Icon name="shopping-bag" size={24} color="#FFFFFF" />
-            </View>
-            <Text style={styles.brand}>Shop with Adams</Text>
+            <Image source={require('../images/logo.png')} style={styles.brandLogo} resizeMode="contain" />
             <Text style={styles.subtitle}>Welcome back! Sign in to continue shopping</Text>
           </View>
 
@@ -358,17 +356,8 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
   scroll: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 18, paddingTop: 20 },
-  heroHeader: { alignItems: 'center', marginBottom: 20 },
-  brandBadge: {
-    width: 54,
-    height: 54,
-    borderRadius: 16,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 12,
-  },
-  brand: { fontSize: 24, fontWeight: '800', color: colors.text, textAlign: 'center' },
+  heroHeader: { alignItems: 'center', marginBottom: 18 },
+  brandLogo: { width: 156, height: 72, marginBottom: 4 },
   subtitle: { fontSize: 13.5, color: colors.textMuted, textAlign: 'center', marginTop: 4 },
   card: {
     backgroundColor: colors.surface,

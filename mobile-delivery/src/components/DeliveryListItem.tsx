@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors } from '../config/theme';
+import { cardShadow, colors } from '../config/theme';
 import { formatCurrency, formatDateTime, joinAddress } from '../utils/formatters';
 import { StatusBadge } from './StatusBadge';
 import type { DeliveryListItem as DeliveryListItemType } from '../types/delivery';
@@ -9,30 +9,39 @@ export function DeliveryListItem({ item, onPress }: { item: DeliveryListItemType
   const codPending = item.cod_status === 'PENDING';
 
   return (
-    <Pressable style={({ pressed }) => [styles.card, pressed && styles.cardPressed]} onPress={onPress}>
+    <Pressable style={({ pressed }) => [styles.card, cardShadow, pressed && styles.cardPressed]} onPress={onPress}>
       <View style={styles.headerRow}>
-        <Text style={styles.orderNo}>{item.order_no}</Text>
+        <View style={styles.orderPill}>
+          <Text style={styles.orderNo}>#{item.order_no}</Text>
+        </View>
         <StatusBadge status={item.status} />
       </View>
 
       <Text style={styles.customer}>{item.customer_name ?? 'Customer'}</Text>
       <Text style={styles.address} numberOfLines={1}>
-        {joinAddress([item.shipping_city_district, item.shipping_pincode])}
+        📍 {joinAddress([item.shipping_city_district, item.shipping_pincode]) || 'Address pending'}
       </Text>
 
+      <View style={styles.divider} />
+
       <View style={styles.footerRow}>
-        <Text style={styles.total}>{formatCurrency(item.grand_total)}</Text>
+        <View>
+          <Text style={styles.totalLabel}>Order Value</Text>
+          <Text style={styles.total}>{formatCurrency(item.grand_total)}</Text>
+        </View>
         {codPending ? (
           <View style={styles.codChip}>
-            <Text style={styles.codChipText}>COD due {formatCurrency(item.cod_amount)}</Text>
+            <Text style={styles.codChipText}>COD Due {formatCurrency(item.cod_amount)}</Text>
           </View>
         ) : (
-          <Text style={styles.paid}>{item.payment_status === 'PAID' ? 'Prepaid' : item.payment_status}</Text>
+          <View style={styles.paidChip}>
+            <Text style={styles.paid}>{item.payment_status === 'PAID' ? '✓ Prepaid' : item.payment_status}</Text>
+          </View>
         )}
       </View>
 
       {item.expected_delivery_date ? (
-        <Text style={styles.eta}>ETA {formatDateTime(item.expected_delivery_date)}</Text>
+        <Text style={styles.eta}>🕒 ETA {formatDateTime(item.expected_delivery_date)}</Text>
       ) : null}
     </Pressable>
   );
@@ -41,67 +50,96 @@ export function DeliveryListItem({ item, onPress }: { item: DeliveryListItemType
 const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.surface,
-    borderRadius: 14,
-    padding: 14,
+    borderRadius: 18,
+    padding: 15,
     marginHorizontal: 16,
     marginBottom: 12,
     borderWidth: 1,
     borderColor: colors.border,
   },
   cardPressed: {
-    opacity: 0.7,
+    opacity: 0.85,
+    transform: [{ scale: 0.99 }],
   },
   headerRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 6,
+    marginBottom: 10,
+  },
+  orderPill: {
+    backgroundColor: colors.primaryLight,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
   },
   orderNo: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: colors.navy,
+  },
+  customer: {
     fontSize: 15,
     fontWeight: '800',
     color: colors.text,
   },
-  customer: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: colors.text,
-  },
   address: {
-    fontSize: 13,
+    fontSize: 12.5,
     color: colors.textMuted,
-    marginTop: 2,
+    marginTop: 3,
+    fontWeight: '500',
+  },
+  divider: {
+    height: 1,
+    backgroundColor: '#F1F5F9',
+    marginVertical: 11,
   },
   footerRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: 10,
+  },
+  totalLabel: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    color: colors.textMuted,
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
   },
   total: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '800',
     color: colors.text,
+    marginTop: 1,
   },
-  paid: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.success,
-  },
-  codChip: {
-    backgroundColor: '#fef3c7',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+  paidChip: {
+    backgroundColor: '#DCFCE7',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
     borderRadius: 999,
   },
+  paid: {
+    fontSize: 11.5,
+    fontWeight: '800',
+    color: '#166534',
+  },
+  codChip: {
+    backgroundColor: colors.goldSoft,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#FDE68A',
+  },
   codChipText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#92400e',
+    fontSize: 11.5,
+    fontWeight: '800',
+    color: '#92400E',
   },
   eta: {
-    fontSize: 12,
+    fontSize: 11.5,
     color: colors.textMuted,
-    marginTop: 6,
+    marginTop: 8,
+    fontWeight: '600',
   },
 });

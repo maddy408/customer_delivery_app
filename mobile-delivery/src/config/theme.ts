@@ -1,34 +1,46 @@
 export const colors = {
-  primary: '#0f766e',
-  primaryDark: '#0b544e',
-  background: '#f8fafc',
-  surface: '#ffffff',
-  border: '#e2e8f0',
-  text: '#0f172a',
-  textMuted: '#64748b',
-  danger: '#dc2626',
-  success: '#16a34a',
-  warning: '#d97706',
+  navy: '#0E1C47',
+  primary: '#1E3A8A',
+  primaryLight: '#EEF2FF',
+  primaryDark: '#0E1C47',
+  gold: '#F59E0B',
+  goldSoft: '#FEF3C7',
+  background: '#F3F6FB',
+  surface: '#FFFFFF',
+  border: '#E2E8F0',
+  text: '#0F172A',
+  textMuted: '#64748B',
+  danger: '#DC2626',
+  success: '#16A34A',
+  warning: '#D97706',
+};
+
+export const cardShadow = {
+  shadowColor: '#0E1C47',
+  shadowOffset: { width: 0, height: 3 },
+  shadowOpacity: 0.06,
+  shadowRadius: 8,
+  elevation: 2,
 };
 
 export const statusColors: Record<string, { bg: string; fg: string }> = {
-  PENDING: { bg: '#fef3c7', fg: '#92400e' },
-  ASSIGNED: { bg: '#e0e7ff', fg: '#3730a3' },
-  PICKED_UP: { bg: '#e0e7ff', fg: '#3730a3' },
-  IN_TRANSIT: { bg: '#dbeafe', fg: '#1e40af' },
-  OUT_FOR_DELIVERY: { bg: '#cffafe', fg: '#155e75' },
-  DELIVERED: { bg: '#dcfce7', fg: '#166534' },
-  FAILED: { bg: '#fee2e2', fg: '#991b1b' },
-  RETURN_INITIATED: { bg: '#fef3c7', fg: '#92400e' },
-  RETURNED: { bg: '#f1f5f9', fg: '#475569' },
-  PAID: { bg: '#dcfce7', fg: '#166534' },
-  COLLECTED: { bg: '#dcfce7', fg: '#166534' },
-  NOT_APPLICABLE: { bg: '#f1f5f9', fg: '#475569' },
-  RECONCILED: { bg: '#dcfce7', fg: '#166534' },
-  REFUNDED: { bg: '#f1f5f9', fg: '#475569' },
-  PARTIALLY_REFUNDED: { bg: '#fef3c7', fg: '#92400e' },
+  PENDING: { bg: '#FEF3C7', fg: '#92400E' },
+  ASSIGNED: { bg: '#E0E7FF', fg: '#1E3A8A' },
+  PICKED_UP: { bg: '#E0E7FF', fg: '#1E3A8A' },
+  IN_TRANSIT: { bg: '#DBEAFE', fg: '#1D4ED8' },
+  OUT_FOR_DELIVERY: { bg: '#FEF3C7', fg: '#B45309' },
+  DELIVERED: { bg: '#DCFCE7', fg: '#166534' },
+  FAILED: { bg: '#FEE2E2', fg: '#991B1B' },
+  RETURN_INITIATED: { bg: '#FEF3C7', fg: '#92400E' },
+  RETURNED: { bg: '#F1F5F9', fg: '#475569' },
+  PAID: { bg: '#DCFCE7', fg: '#166534' },
+  COLLECTED: { bg: '#DCFCE7', fg: '#166534' },
+  NOT_APPLICABLE: { bg: '#F1F5F9', fg: '#475569' },
+  RECONCILED: { bg: '#DCFCE7', fg: '#166534' },
+  REFUNDED: { bg: '#F1F5F9', fg: '#475569' },
+  PARTIALLY_REFUNDED: { bg: '#FEF3C7', fg: '#92400E' },
 };
 
 export function getStatusColor(status: string): { bg: string; fg: string } {
-  return statusColors[status] ?? { bg: '#f1f5f9', fg: '#475569' };
+  return statusColors[status] ?? { bg: '#F1F5F9', fg: '#475569' };
 }

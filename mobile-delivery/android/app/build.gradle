@@ -79,6 +79,12 @@ android {
     compileSdk rootProject.ext.compileSdkVersion
 
     namespace "com.adamsecommerce.mobiledelivery"
+    externalNativeBuild {
+        cmake {
+            def cxxBase = new File("E:/").exists() ? "E:/rn_cxx" : "${System.getProperty('java.io.tmpdir')}/rn_cxx"
+            buildStagingDirectory file("${cxxBase}/md")
+        }
+    }
     defaultConfig {
         applicationId "com.adamsecommerce.mobiledelivery"
         minSdkVersion rootProject.ext.minSdkVersion

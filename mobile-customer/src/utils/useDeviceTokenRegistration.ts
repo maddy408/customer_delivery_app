@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { PermissionsAndroid, Platform } from 'react-native';
 import { getApps } from '@react-native-firebase/app';
 import { AuthorizationStatus, getMessaging, getToken, onTokenRefresh, requestPermission } from '@react-native-firebase/messaging';
 import { registerDeviceToken } from '../api/deviceToken';
@@ -26,6 +27,10 @@ export function useDeviceTokenRegistration() {
 
       (async () => {
         try {
+          if (Platform.OS === 'android' && Number(Platform.Version) >= 33) {
+            await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);
+          }
+
           const authStatus = await requestPermission(messaging);
           const enabled = authStatus === AuthorizationStatus.AUTHORIZED || authStatus === AuthorizationStatus.PROVISIONAL;
           if (!enabled || cancelled) return;

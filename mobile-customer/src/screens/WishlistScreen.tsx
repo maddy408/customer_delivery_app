@@ -64,21 +64,32 @@ export function WishlistScreen() {
       <FlatList
         data={items}
         keyExtractor={item => String(item.product_id)}
+        numColumns={2}
+        columnWrapperStyle={items.length > 0 ? styles.gridRow : undefined}
         contentContainerStyle={items.length === 0 ? styles.emptyContainer : styles.list}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} colors={[colors.primary]} />}
         renderItem={({ item }) => (
           <Pressable style={styles.card} onPress={() => navigation.navigate('ProductDetail', { id: item.product_id })}>
-            {item.primary_image ? <Image source={{ uri: resolveImageUrl(item.primary_image) }} style={styles.image} /> : <View style={[styles.image, styles.imagePlaceholder]} />}
+            <View style={styles.imageWrap}>
+              {item.primary_image ? (
+                <Image source={{ uri: resolveImageUrl(item.primary_image) }} style={styles.image} resizeMode="cover" />
+              ) : (
+                <View style={[styles.image, styles.imagePlaceholder]} />
+              )}
+              <Pressable style={styles.removeBtn} onPress={() => handleRemove(item.product_id)} hitSlop={8}>
+                <Text style={styles.removeText}>♥</Text>
+              </Pressable>
+            </View>
             <View style={styles.info}>
               <Text style={styles.name} numberOfLines={2}>
                 {item.name}
               </Text>
-              {item.brand_name ? <Text style={styles.brand}>{item.brand_name}</Text> : null}
               <Text style={styles.price}>{formatCurrency(item.min_price)}</Text>
+              <Text style={styles.delivery}>Free delivery</Text>
+              <Pressable style={styles.addBtn} onPress={() => navigation.navigate('ProductDetail', { id: item.product_id })}>
+                <Text style={styles.addBtnText}>View & Add</Text>
+              </Pressable>
             </View>
-            <Pressable style={styles.removeBtn} onPress={() => handleRemove(item.product_id)} hitSlop={8}>
-              <Text style={styles.removeText}>✕</Text>
-            </Pressable>
           </Pressable>
         )}
         ListEmptyComponent={<EmptyState title="Your wishlist is empty" subtitle="Tap the heart icon on any product to save it here." />}
@@ -89,15 +100,44 @@ export function WishlistScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
-  list: { padding: 16 },
+  list: { padding: 14 },
+  gridRow: { justifyContent: 'space-between' },
   emptyContainer: { flexGrow: 1 },
-  card: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 14, padding: 12, marginBottom: 12, borderWidth: 1, borderColor: colors.border, alignItems: 'center' },
-  image: { width: 64, height: 64, borderRadius: 10 },
-  imagePlaceholder: { backgroundColor: '#e2e8f0' },
-  info: { flex: 1, marginLeft: 12 },
-  name: { fontSize: 13, fontWeight: '600', color: colors.text },
-  brand: { fontSize: 11, color: colors.textMuted, marginTop: 2 },
-  price: { fontSize: 14, fontWeight: '800', color: colors.text, marginTop: 4 },
-  removeBtn: { padding: 6 },
-  removeText: { fontSize: 14, color: colors.textMuted },
+  card: { width: '48.2%', marginBottom: 16 },
+  imageWrap: {
+    aspectRatio: 1,
+    borderRadius: 16,
+    backgroundColor: colors.primarySubtle,
+    borderWidth: 1,
+    borderColor: colors.border,
+    overflow: 'hidden',
+  },
+  image: { width: '100%', height: '100%' },
+  imagePlaceholder: { backgroundColor: colors.primaryTint },
+  info: { paddingTop: 8, paddingHorizontal: 2 },
+  name: { fontSize: 13.5, fontWeight: '700', color: colors.navy, minHeight: 36, lineHeight: 18 },
+  price: { fontSize: 15, fontWeight: '800', color: colors.primary, marginTop: 3 },
+  delivery: { fontSize: 11, fontWeight: '600', color: colors.success, marginTop: 2 },
+  addBtn: {
+    marginTop: 8,
+    height: 36,
+    borderRadius: 999,
+    backgroundColor: colors.navy,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  addBtnText: { fontSize: 12.5, fontWeight: '700', color: '#FFFFFF' },
+  removeBtn: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 3,
+  },
+  removeText: { fontSize: 16, color: colors.primary },
 });

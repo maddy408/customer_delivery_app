@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -123,9 +124,7 @@ export function RegisterScreen() {
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.heroHeader}>
-            <View style={styles.brandBadge}>
-              <Icon name="user-plus" size={22} color="#FFFFFF" />
-            </View>
+            <Image source={require('../images/logo.png')} style={styles.brandLogo} resizeMode="contain" />
             <Text style={styles.title}>Create Account</Text>
             <Text style={styles.subtitle}>Join Shop with Adams for fast delivery & offers</Text>
           </View>
@@ -297,15 +296,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   scroll: { flexGrow: 1, paddingHorizontal: 18, paddingTop: 18 },
   heroHeader: { alignItems: 'center', marginBottom: 18 },
-  brandBadge: {
-    width: 50,
-    height: 50,
-    borderRadius: 15,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 10,
-  },
+  brandLogo: { width: 146, height: 66, marginBottom: 6 },
   title: { fontSize: 23, fontWeight: '800', color: colors.text, textAlign: 'center' },
   subtitle: { fontSize: 13, color: colors.textMuted, textAlign: 'center', marginTop: 4 },
   card: {

@@ -9,6 +9,7 @@ import { useCart } from '../store/CartContext';
 import { useWishlist } from '../store/WishlistContext';
 import { ProductCard } from '../components/ProductCard';
 import { Footer, type StoreSettings } from '../components/Footer';
+import { FloatingCartBar } from '../components/FloatingCartBar';
 import { EmptyState, ErrorBanner, LoadingView } from '../components/common';
 import { getApiErrorMessage } from '../api/client';
 import { colors } from '../config/theme';
@@ -181,6 +182,14 @@ export function ShopScreen() {
       </View>
 
       {error ? <ErrorBanner message={error} /> : null}
+      {!loading && !error ? (
+        <View style={styles.resultsMeta}>
+          <Text style={styles.resultsCount}>
+            Showing {visibleItems.length} {visibleItems.length === 1 ? 'product' : 'products'}
+          </Text>
+          <Text style={styles.resultsSort}>{SORT_OPTIONS.find(o => o.value === sort)?.label ?? 'Relevance'}</Text>
+        </View>
+      ) : null}
       {loading ? (
         <LoadingView />
       ) : (
@@ -211,6 +220,7 @@ export function ShopScreen() {
           }
         />
       )}
+      <FloatingCartBar />
     </SafeAreaView>
   );
 }
@@ -232,11 +242,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primarySubtle,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    height: 42,
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    height: 44,
   },
-  search: { flex: 1, fontSize: 14, color: colors.text, paddingVertical: 0 },
+  search: { flex: 1, fontSize: 14, color: colors.navy, paddingVertical: 0 },
   headerIconBtn: {
     width: 40,
     height: 40,
@@ -254,13 +264,13 @@ const styles = StyleSheet.create({
     minWidth: 18,
     height: 18,
     borderRadius: 9,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.navy,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 4,
   },
-  badgeText: { color: '#fff', fontSize: 10, fontWeight: '800' },
-  filterRow: { flexGrow: 0, marginTop: 6 },
+  badgeText: { color: colors.gold, fontSize: 10, fontWeight: '900' },
+  filterRow: { flexGrow: 0, marginTop: 8 },
   filterContent: { paddingHorizontal: 14, gap: 8, alignItems: 'center' },
   chip: {
     height: 34,
@@ -272,14 +282,24 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
-  chipTextActive: { color: '#fff' },
+  chipActive: { backgroundColor: colors.navy, borderColor: colors.navy },
+  chipText: { color: colors.navy, fontSize: 12, fontWeight: '700' },
+  chipTextActive: { color: '#FFFFFF' },
   clearChip: { backgroundColor: colors.primaryTint, borderColor: colors.primary },
   clearChipText: { color: colors.primary, fontSize: 12, fontWeight: '700' },
-  listContent: { paddingHorizontal: 12, paddingTop: 12, paddingBottom: 24 },
+  resultsMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 2,
+  },
+  resultsCount: { fontSize: 12.5, fontWeight: '600', color: colors.textMuted },
+  resultsSort: { fontSize: 12.5, fontWeight: '700', color: colors.primary },
+  listContent: { paddingHorizontal: 14, paddingTop: 10, paddingBottom: 88 },
   emptyContainer: { flex: 1 },
   row: { justifyContent: 'space-between' },
-  gridCard: { width: '48.5%' },
+  gridCard: { width: '48.2%' },
   footerLoader: { marginVertical: 16 },
 });

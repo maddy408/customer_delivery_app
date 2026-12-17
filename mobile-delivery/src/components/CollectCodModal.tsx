@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import { Modal, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { colors } from '../config/theme';
 import { formatCurrency } from '../utils/formatters';
 import { AppButton, ErrorBanner } from './common';
+
+export type CodPaymentMethod = 'CASH' | 'GPAY' | 'UPI';
 
 interface Props {
   visible: boolean;
@@ -10,34 +12,50 @@ interface Props {
   submitting: boolean;
   error: string | null;
   onClose: () => void;
-  onSubmit: (notes: string) => void;
+  onSubmit: (notes: string, paymentMethod: CodPaymentMethod) => void;
 }
 
-/**
- * The backend requires the collected amount to match `cod_amount` exactly
- * (within ±0.01) — it rejects partial or over-collection rather than
- * silently truncating. So the amount here is shown read-only (it's not
- * something the driver can get wrong) and only notes are editable.
- */
+const METHODS: Array<{ key: CodPaymentMethod; label: string }> = [
+  { key: 'CASH', label: '💵 Cash (COD)' },
+  { key: 'GPAY', label: '📱 GPay / UPI' },
+];
+
 export function CollectCodModal({ visible, codAmount, submitting, error, onClose, onSubmit }: Props) {
   const [notes, setNotes] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState<CodPaymentMethod>('CASH');
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <View style={styles.backdrop}>
         <View style={styles.sheet}>
-          <Text style={styles.title}>Collect COD</Text>
+          <Text style={styles.title}>Collect Payment &amp; Complete</Text>
 
           {error ? <ErrorBanner message={error} /> : null}
 
           <View style={styles.amountBox}>
-            <Text style={styles.amountLabel}>Amount to collect</Text>
+            <Text style={styles.amountLabel}>Amount to Collect</Text>
             <Text style={styles.amount}>{formatCurrency(codAmount)}</Text>
+          </View>
+
+          <Text style={styles.sectionLabel}>Payment Mode</Text>
+          <View style={styles.methodRow}>
+            {METHODS.map(m => {
+              const active = paymentMethod === m.key;
+              return (
+                <Pressable
+                  key={m.key}
+                  onPress={() => setPaymentMethod(m.key)}
+                  style={[styles.methodBtn, active && styles.methodBtnActive]}
+                >
+                  <Text style={[styles.methodText, active && styles.methodTextActive]}>{m.label}</Text>
+                </Pressable>
+              );
+            })}
           </View>
 
           <TextInput
             style={styles.input}
-            placeholder="Notes (optional)"
+            placeholder="Transaction ref / notes (optional)"
             placeholderTextColor={colors.textMuted}
             value={notes}
             onChangeText={setNotes}
@@ -46,7 +64,12 @@ export function CollectCodModal({ visible, codAmount, submitting, error, onClose
 
           <View style={styles.actions}>
             <AppButton label="Cancel" variant="secondary" onPress={onClose} style={styles.actionButton} />
-            <AppButton label="Confirm Collection" onPress={() => onSubmit(notes.trim())} loading={submitting} style={styles.actionButton} />
+            <AppButton
+              label="Collect &amp; Complete"
+              onPress={() => onSubmit(notes.trim(), paymentMethod)}
+              loading={submitting}
+              style={[styles.actionButton, { backgroundColor: colors.navy }]}
+            />
           </View>
         </View>
       </View>
@@ -56,26 +79,45 @@ export function CollectCodModal({ visible, codAmount, submitting, error, onClose
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(15,23,42,0.5)', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: colors.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20 },
+  sheet: { backgroundColor: colors.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20 },
   title: { fontSize: 18, fontWeight: '800', color: colors.text, marginBottom: 14 },
   amountBox: {
-    backgroundColor: '#f0fdf4',
-    borderRadius: 12,
+    backgroundColor: '#F0FDF4',
+    borderWidth: 1,
+    borderColor: '#BBF7D0',
+    borderRadius: 14,
     padding: 16,
     alignItems: 'center',
     marginBottom: 14,
   },
-  amountLabel: { fontSize: 12, color: colors.textMuted, fontWeight: '600' },
+  amountLabel: { fontSize: 12, color: colors.textMuted, fontWeight: '700', textTransform: 'uppercase' },
   amount: { fontSize: 28, fontWeight: '800', color: colors.success, marginTop: 4 },
+  sectionLabel: { fontSize: 12, fontWeight: '800', color: colors.textMuted, textTransform: 'uppercase', marginBottom: 8 },
+  methodRow: { flexDirection: 'row', gap: 10, marginBottom: 14 },
+  methodBtn: {
+    flex: 1,
+    paddingVertical: 11,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: '#F8FAFC',
+    alignItems: 'center',
+  },
+  methodBtnActive: {
+    backgroundColor: colors.primaryLight,
+    borderColor: colors.navy,
+  },
+  methodText: { fontSize: 13, fontWeight: '700', color: colors.textMuted },
+  methodTextActive: { color: colors.navy, fontWeight: '800' },
   input: {
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 10,
+    borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 14,
     color: colors.text,
-    minHeight: 60,
+    minHeight: 56,
     textAlignVertical: 'top',
     marginBottom: 14,
   },

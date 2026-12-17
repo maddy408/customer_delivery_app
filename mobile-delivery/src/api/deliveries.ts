@@ -44,10 +44,39 @@ export async function updateDeliveryStatus(
   return res.data.delivery;
 }
 
-export async function collectCod(id: number, amount: number, notes?: string): Promise<DeliveryDetail> {
+export async function collectCod(
+  id: number,
+  amount: number,
+  notes?: string,
+  paymentMethod: 'CASH' | 'GPAY' | 'UPI' = 'CASH',
+  markDelivered = true,
+): Promise<DeliveryDetail> {
   const res = await api.post<{ delivery: DeliveryDetail }>(`/deliveries/${id}/cod-collect`, {
     amount,
     notes: notes || undefined,
+    payment_method: paymentMethod,
+    mark_delivered: markDelivered,
+  });
+  return res.data.delivery;
+}
+
+export async function sendDeliveryOtp(
+  id: number,
+): Promise<{ sent: boolean; sms_sent: boolean; masked_phone: string; expires_in_minutes: number }> {
+  const res = await api.post<{ sent: boolean; sms_sent: boolean; masked_phone: string; expires_in_minutes: number }>(
+    `/deliveries/${id}/send-otp`,
+  );
+  return res.data;
+}
+
+export async function verifyDeliveryOtpAndComplete(
+  id: number,
+  otp: string,
+  note?: string,
+): Promise<DeliveryDetail> {
+  const res = await api.post<{ delivery: DeliveryDetail }>(`/deliveries/${id}/verify-otp-complete`, {
+    otp,
+    note: note || undefined,
   });
   return res.data.delivery;
 }

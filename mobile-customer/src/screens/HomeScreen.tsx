@@ -17,6 +17,7 @@ import { Footer, type StoreSettings } from '../components/Footer';
 import { PincodeCheckModal, type PincodeResult } from '../components/PincodeCheckModal';
 import { PopupBannerModal } from '../components/PopupBannerModal';
 import { PromotionalShowcaseCards } from '../components/PromotionalShowcaseCards';
+import { FloatingCartBar } from '../components/FloatingCartBar';
 import { colors } from '../config/theme';
 import { formatCurrency } from '../utils/formatters';
 import { getOrCreateSessionId } from '../utils/storage';
@@ -189,19 +190,14 @@ export function HomeScreen() {
         <View style={styles.topBar}>
           <View style={styles.header}>
             <View style={styles.brandRow}>
-              <View style={styles.brandAvatar}>
-                <Text style={styles.brandAvatarText}>{storeName.charAt(0).toUpperCase()}</Text>
-              </View>
-              <Text style={styles.brand} numberOfLines={1}>
-                {storeName}
-              </Text>
+              <Image source={require('../images/logo.png')} style={styles.brandLogo} resizeMode="contain" />
             </View>
             <View style={styles.headerIcons}>
               <Pressable style={styles.iconBtn} onPress={() => navigation.navigate('Wishlist')}>
-                <Icon name="heart" size={18} color={colors.text} />
+                <Icon name="heart" size={18} color={colors.navy} />
               </Pressable>
               <Pressable style={styles.iconBtn} onPress={() => navigation.navigate('Notifications')}>
-                <Icon name="bell" size={18} color={colors.text} />
+                <Icon name="bell" size={18} color={colors.navy} />
                 {unreadCount > 0 ? (
                   <PulseBadge style={styles.unreadDot}>
                     <Text style={styles.unreadDotText}>{unreadCount > 9 ? '9+' : unreadCount}</Text>
@@ -209,7 +205,7 @@ export function HomeScreen() {
                 ) : null}
               </Pressable>
               <Pressable style={styles.iconBtn} onPress={() => navigation.navigate('Cart')}>
-                <Icon name="shopping-cart" size={18} color={colors.text} />
+                <Icon name="shopping-bag" size={18} color={colors.navy} />
                 {cart.item_count > 0 ? (
                   <PulseBadge style={styles.unreadDot}>
                     <Text style={styles.unreadDotText}>{cart.item_count > 9 ? '9+' : cart.item_count}</Text>
@@ -219,72 +215,38 @@ export function HomeScreen() {
             </View>
           </View>
 
+          <View style={styles.deliveryRow}>
+            <Pressable style={styles.deliveryLeft} onPress={() => setPincodeModalVisible(true)}>
+              <Icon name="map-pin" size={13} color={colors.navy} />
+              <Text style={styles.deliveryBannerText} numberOfLines={1}>
+                {deliveryLocation?.serviceable
+                  ? `Deliver to ${deliveryLocation.location || deliveryLocation.area || deliveryLocation.pincode}`
+                  : 'Deliver to your area'}
+              </Text>
+              <Icon name="chevron-down" size={14} color={colors.navy} />
+            </Pressable>
+            <Text style={styles.freeDeliveryHint} numberOfLines={1}>
+              {freeAbove > 0 ? `Free delivery ₹${Math.round(freeAbove)}+` : 'Free delivery available'}
+            </Text>
+          </View>
+
           <Pressable style={styles.searchBar} onPress={() => navigation.navigate('Main', { screen: 'Shop' })}>
             <Icon name="search" size={16} color={colors.textMuted} />
-            <Text style={styles.searchPlaceholder}>Search by Keyword or Product Name</Text>
-          </Pressable>
-
-          <Pressable style={styles.deliveryBanner} onPress={() => setPincodeModalVisible(true)}>
-            <Icon name="map-pin" size={13} color={colors.primaryDark} />
-            <Text style={styles.deliveryBannerText} numberOfLines={1}>
-              {deliveryLocation?.serviceable
-                ? `Delivering to ${deliveryLocation.location || deliveryLocation.area || deliveryLocation.pincode} (${deliveryLocation.pincode})`
-                : 'Add delivery location to check availability'}
-            </Text>
-            <Icon name="chevron-down" size={14} color={colors.primaryDark} />
+            <Text style={styles.searchPlaceholder}>Search products, brands & more</Text>
+            <Icon name="sliders" size={15} color={colors.primary} />
           </Pressable>
         </View>
 
-        <FadeSlideIn delay={40}>
-          <HomeHero banners={banners} products={products} freeAbove={freeAbove} />
-        </FadeSlideIn>
-
-        <FadeSlideIn delay={100}>
-          <PromotionalShowcaseCards banners={showcaseCards} />
-        </FadeSlideIn>
-
         {groups.length > 0 ? (
-          <FadeSlideIn delay={140}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.promoCardsRow} style={styles.promoCardsWrap}>
-              {groups.slice(0, 3).map(({ category, products: catProducts }, idx) => {
-                const prices = catProducts
-                  .map(p => Number(p.packs?.[0]?.price ?? p.min_price))
-                  .filter(n => Number.isFinite(n) && n > 0);
-                const from = prices.length > 0 ? Math.min(...prices) : null;
-                const pic = catProducts.find(p => p.primary_image)?.primary_image;
-                const bg = idx === 0 ? colors.surface : idx === 1 ? colors.primaryTint : colors.primarySubtle;
-                return (
-                  <ScalePressable
-                    key={category.id}
-                    scaleTo={0.96}
-                    style={[styles.promoCard, { backgroundColor: bg }]}
-                    onPress={() => navigation.navigate('Main', { screen: 'Shop', params: { categoryId: category.id } })}
-                  >
-                    <View style={styles.promoCardBody}>
-                      <Text style={styles.promoCardTitle} numberOfLines={2}>
-                        {category.name}
-                      </Text>
-                      {from != null ? <Text style={styles.promoCardSub}>Starting at {formatCurrency(from)}</Text> : null}
-                      <View style={styles.promoCardBtn}>
-                        <Text style={styles.promoCardBtnText}>Shop now</Text>
-                      </View>
-                    </View>
-                    {pic ? <Image source={{ uri: resolveImageUrl(pic) }} style={styles.promoCardImg} resizeMode="cover" /> : null}
-                  </ScalePressable>
-                );
-              })}
-            </ScrollView>
-          </FadeSlideIn>
-        ) : null}
-
-        {groups.length > 0 ? (
-          <FadeSlideIn delay={180} style={styles.section}>
+          <FadeSlideIn delay={40} style={styles.categorySection}>
             <Text style={styles.sectionTitle}>Shop by category</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryRow}>
-              {groups.map(({ category, products: catProducts }) => {
+              {groups.map(({ category, products: catProducts }, idx) => {
                 const imgUri =
                   resolveImageUrl(category.thumb_path || category.image_path) ||
                   resolveImageUrl(catProducts.find(p => p.primary_image)?.primary_image);
+                const tileBgs = [colors.primaryTint, colors.goldTint, '#F1F5F9', colors.successTint, '#E0E7FF'];
+                const tileBg = tileBgs[idx % tileBgs.length];
                 return (
                   <ScalePressable
                     key={category.id}
@@ -292,8 +254,8 @@ export function HomeScreen() {
                     style={styles.categoryChip}
                     onPress={() => navigation.navigate('Main', { screen: 'Shop', params: { categoryId: category.id } })}
                   >
-                    <View style={styles.categoryImageWrap}>
-                      {imgUri ? <Image source={{ uri: imgUri }} style={styles.categoryImage} resizeMode="cover" /> : null}
+                    <View style={[styles.categoryImageWrap, { backgroundColor: tileBg }]}>
+                      {imgUri ? <Image source={{ uri: imgUri }} style={styles.categoryImage} resizeMode="cover" /> : <Icon name="grid" size={22} color={colors.navy} />}
                     </View>
                     <Text style={styles.categoryName} numberOfLines={2}>
                       {category.name}
@@ -305,12 +267,31 @@ export function HomeScreen() {
           </FadeSlideIn>
         ) : null}
 
-        <ProductRail
-          title="Bestsellers"
-          products={bestRailProducts}
-          onViewAll={() => navigation.navigate('Main', { screen: 'Shop', params: { section: 'best_sellers' } })}
-          onPressProduct={id => navigation.navigate('ProductDetail', { id })}
-        />
+        <FadeSlideIn delay={80}>
+          <HomeHero banners={banners} products={products} freeAbove={freeAbove} />
+        </FadeSlideIn>
+
+        {bestRailProducts.length > 0 ? (
+          <FadeSlideIn delay={120} style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitleInline}>Popular Products</Text>
+              <Pressable onPress={() => navigation.navigate('Main', { screen: 'Shop', params: { section: 'best_sellers' } })}>
+                <Text style={styles.seeAll}>View all →</Text>
+              </Pressable>
+            </View>
+            <View style={styles.popularGrid}>
+              {bestRailProducts.slice(0, 6).map(p => (
+                <View key={p.id} style={styles.popularCell}>
+                  <ProductCard product={p} onPress={() => navigation.navigate('ProductDetail', { id: p.id })} />
+                </View>
+              ))}
+            </View>
+          </FadeSlideIn>
+        ) : null}
+
+        <FadeSlideIn delay={140}>
+          <PromotionalShowcaseCards banners={showcaseCards} />
+        </FadeSlideIn>
 
         {sections.map(({ section, products: sectionItems }) => {
           const q = sectionQueryParams(section);
@@ -352,7 +333,10 @@ export function HomeScreen() {
         ) : null}
 
         <Footer storeSettings={storeSettings} categories={categories} />
+        <View style={{ height: cart.item_count > 0 ? 74 : 16 }} />
       </ScrollView>
+
+      <FloatingCartBar />
 
       <PincodeCheckModal
         visible={pincodeModalVisible}
@@ -379,10 +363,10 @@ function ProductRail({
   return (
     <FadeSlideIn delay={160} style={styles.section}>
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>{title}</Text>
+        <Text style={styles.sectionTitleInline}>{title}</Text>
         {onViewAll ? (
           <Pressable onPress={onViewAll}>
-            <Text style={styles.seeAll}>See all</Text>
+            <Text style={styles.seeAll}>View all →</Text>
           </Pressable>
         ) : null}
       </View>
@@ -401,45 +385,52 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   topBar: {
     backgroundColor: colors.surface,
-    paddingBottom: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    paddingBottom: 12,
   },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 10, paddingBottom: 8 },
-  brandRow: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, marginRight: 8 },
-  brandAvatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  brandAvatarText: { color: '#fff', fontSize: 16, fontWeight: '900' },
-  brand: { flex: 1, fontSize: 18, fontWeight: '800', color: colors.text },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 10, paddingBottom: 6 },
+  brandRow: { flex: 1, flexDirection: 'row', alignItems: 'center', marginRight: 8 },
+  brandLogo: { width: 106, height: 44 },
   headerIcons: { flexDirection: 'row', gap: 8 },
   iconBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     backgroundColor: colors.primarySubtle,
+    borderWidth: 1,
+    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  icon: { fontSize: 16 },
-  searchBar: {
-    marginHorizontal: 16,
-    marginTop: 2,
+  deliveryRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 4,
     gap: 8,
-    height: 42,
-    paddingHorizontal: 14,
-    borderRadius: 8,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: '#D1D5DB',
   },
-  searchIcon: { fontSize: 14 },
-  searchPlaceholder: { fontSize: 13, color: colors.textMuted, flex: 1 },
+  deliveryLeft: { flexDirection: 'row', alignItems: 'center', gap: 5, flex: 1 },
+  deliveryBannerText: { fontSize: 12.5, fontWeight: '600', color: colors.navy, flexShrink: 1 },
+  freeDeliveryHint: { fontSize: 11.5, fontWeight: '700', color: colors.success },
+  searchBar: {
+    marginHorizontal: 16,
+    marginTop: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    height: 44,
+    paddingHorizontal: 16,
+    borderRadius: 999,
+    backgroundColor: colors.primarySubtle,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  searchPlaceholder: { fontSize: 13.5, color: colors.textMuted, flex: 1 },
   unreadDot: {
     position: 'absolute',
     top: -4,
     right: -4,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.navy,
     borderRadius: 999,
     minWidth: 18,
     height: 18,
@@ -447,49 +438,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  unreadDotText: { color: '#fff', fontSize: 10, fontWeight: '800' },
-  deliveryBanner: {
-    marginHorizontal: 16,
-    marginTop: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    borderRadius: 8,
-    backgroundColor: colors.primaryTint,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  deliveryBannerText: { fontSize: 12, fontWeight: '600', color: colors.primaryDark, flex: 1 },
-  promoCardsWrap: { marginTop: 14 },
-  promoCardsRow: { paddingHorizontal: 16, gap: 12 },
-  promoCard: {
-    width: 248,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 10,
-  },
-  promoCardBody: { flex: 1, alignItems: 'flex-start' },
-  promoCardTitle: { fontSize: 16, fontWeight: '800', color: colors.text },
-  promoCardSub: { fontSize: 12, color: colors.textMuted, marginTop: 4 },
-  promoCardBtn: { marginTop: 10, backgroundColor: colors.primary, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8 },
-  promoCardBtnText: { color: '#fff', fontSize: 12, fontWeight: '700' },
-  promoCardImg: { width: 76, height: 76 },
-  section: { marginTop: 18, backgroundColor: colors.surface, paddingVertical: 6 },
-  sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, marginBottom: 10 },
-  sectionTitle: { fontSize: 17, fontWeight: '800', color: colors.text, paddingHorizontal: 16, marginBottom: 10 },
-  seeAll: { fontSize: 13, fontWeight: '700', color: colors.primary, marginBottom: 10 },
-  categoryRow: { paddingHorizontal: 16, gap: 14 },
-  categoryChip: { alignItems: 'center', width: 74 },
+  unreadDotText: { color: colors.gold, fontSize: 10, fontWeight: '900' },
+  categorySection: { marginTop: 8, paddingVertical: 4 },
+  section: { marginTop: 18, backgroundColor: colors.surface, paddingVertical: 4 },
+  sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, marginBottom: 12 },
+  sectionTitle: { fontSize: 17, fontWeight: '800', color: colors.navy, paddingHorizontal: 16, marginBottom: 12 },
+  sectionTitleInline: { fontSize: 17, fontWeight: '800', color: colors.navy },
+  seeAll: { fontSize: 13, fontWeight: '700', color: colors.primary },
+  categoryRow: { paddingHorizontal: 16, gap: 12 },
+  categoryChip: { alignItems: 'center', width: 68 },
   categoryImageWrap: {
-    width: 66,
-    height: 66,
-    borderRadius: 33,
-    backgroundColor: colors.primaryTint,
+    width: 60,
+    height: 60,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: colors.border,
     padding: 8,
@@ -497,9 +458,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  categoryImage: { width: '100%', height: '100%' },
-  categoryName: { marginTop: 6, fontSize: 11, fontWeight: '600', color: colors.text, textAlign: 'center' },
-  railRow: { paddingHorizontal: 16, gap: 10 },
+  categoryImage: { width: '100%', height: '100%', borderRadius: 10 },
+  categoryName: { marginTop: 6, fontSize: 11.5, fontWeight: '600', color: colors.navy, textAlign: 'center' },
+  popularGrid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 16, justifyContent: 'space-between' },
+  popularCell: { width: '48.2%' },
+  railRow: { paddingHorizontal: 16, gap: 12 },
   railItem: { width: 164 },
   railCard: { marginBottom: 0 },
   bottomSpacer: { height: 28 },

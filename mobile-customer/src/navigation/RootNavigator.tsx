@@ -24,8 +24,9 @@ export function RootNavigator() {
     <NavigationContainer>
       <Stack.Navigator
         screenOptions={{
-          headerStyle: { backgroundColor: colors.surface },
-          headerTintColor: colors.text,
+          headerStyle: { backgroundColor: colors.navy },
+          headerTintColor: '#FFFFFF',
+          headerTitleStyle: { fontWeight: '800', fontSize: 17 },
           headerShadowVisible: false,
         }}
       >

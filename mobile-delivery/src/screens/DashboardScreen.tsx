@@ -1,16 +1,18 @@
 import React, { useCallback, useState } from 'react';
-import { RefreshControl, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { fetchDeliverySummary } from '../api/deliveries';
 import { getApiErrorMessage } from '../api/client';
 import { useAuth } from '../store/AuthContext';
 import { SummaryCard } from '../components/SummaryCard';
 import { ErrorBanner, LoadingView } from '../components/common';
-import { colors } from '../config/theme';
+import { cardShadow, colors } from '../config/theme';
 import type { DeliverySummaryMetrics } from '../types/delivery';
 
 export function DashboardScreen() {
   const { user } = useAuth();
+  const navigation = useNavigation<any>();
   const [summary, setSummary] = useState<DeliverySummaryMetrics | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -36,28 +38,84 @@ export function DashboardScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.safe}>
+      <SafeAreaView style={styles.safe} edges={['top']}>
         <LoadingView label="Loading your deliveries…" />
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView
         contentContainerStyle={styles.scroll}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} colors={[colors.primary]} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} colors={[colors.navy]} />}
       >
-        <Text style={styles.greeting}>Hi {user?.name?.split(' ')[0] ?? 'there'} 👋</Text>
-        <Text style={styles.date}>{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</Text>
+        <View style={styles.heroHeader}>
+          <View style={styles.heroTopRow}>
+            <View style={styles.brandBadge}>
+              <Text style={styles.brandBadgeText}>ADAMS DELIVERY</Text>
+            </View>
+            <View style={styles.livePill}>
+              <View style={styles.liveDot} />
+              <Text style={styles.liveText}>Online</Text>
+            </View>
+          </View>
+          <Text style={styles.greeting}>Hi, {user?.name?.split(' ')[0] ?? 'Partner'} 👋</Text>
+          <Text style={styles.date}>
+            {new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}
+          </Text>
+        </View>
 
-        {error ? <ErrorBanner message={error} /> : null}
+        <View style={styles.body}>
+          {error ? <ErrorBanner message={error} /> : null}
 
-        <View style={styles.grid}>
-          <SummaryCard label="Ready to Dispatch" count={summary?.ready_to_dispatch.count ?? 0} amount={summary?.ready_to_dispatch.amount} accent="#d97706" />
-          <SummaryCard label="In Transit" count={summary?.in_transit.count ?? 0} amount={summary?.in_transit.amount} accent="#1e40af" />
-          <SummaryCard label="Delivered Today" count={summary?.delivered_today.count ?? 0} amount={summary?.delivered_today.amount} accent="#16a34a" />
-          <SummaryCard label="COD Pending" count={summary?.cod_pending.count ?? 0} amount={summary?.cod_pending.amount} accent="#dc2626" />
+          <Text style={styles.sectionTitle}>Today&apos;s Overview</Text>
+          <View style={styles.grid}>
+            <SummaryCard
+              label="Ready to Dispatch"
+              count={summary?.ready_to_dispatch.count ?? 0}
+              amount={summary?.ready_to_dispatch.amount}
+              accent="#D97706"
+              icon="📦"
+            />
+            <SummaryCard
+              label="In Transit"
+              count={summary?.in_transit.count ?? 0}
+              amount={summary?.in_transit.amount}
+              accent="#1E3A8A"
+              icon="🚚"
+            />
+            <SummaryCard
+              label="Delivered Today"
+              count={summary?.delivered_today.count ?? 0}
+              amount={summary?.delivered_today.amount}
+              accent="#16A34A"
+              icon="✅"
+            />
+            <SummaryCard
+              label="COD Pending"
+              count={summary?.cod_pending.count ?? 0}
+              amount={summary?.cod_pending.amount}
+              accent="#DC2626"
+              icon="💰"
+            />
+          </View>
+
+          <Pressable
+            style={({ pressed }) => [styles.actionBanner, cardShadow, pressed && { opacity: 0.9 }]}
+            onPress={() => navigation.navigate('Deliveries')}
+          >
+            <View style={styles.actionBannerLeft}>
+              <View style={styles.actionIconBox}>
+                <Text style={{ fontSize: 20 }}>🗺️</Text>
+              </View>
+              <View>
+                <Text style={styles.actionTitle}>Manage Assigned Deliveries</Text>
+                <Text style={styles.actionSubtitle}>Update delivery status, call &amp; collect COD</Text>
+              </View>
+            </View>
+            <Text style={styles.actionArrow}>→</Text>
+          </Pressable>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -65,9 +123,68 @@ export function DashboardScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
-  scroll: { padding: 16 },
-  greeting: { fontSize: 22, fontWeight: '800', color: colors.text },
-  date: { fontSize: 13, color: colors.textMuted, marginTop: 2, marginBottom: 18 },
+  safe: { flex: 1, backgroundColor: colors.navy },
+  scroll: { flexGrow: 1, backgroundColor: colors.background, paddingBottom: 24 },
+  heroHeader: {
+    backgroundColor: colors.navy,
+    paddingHorizontal: 20,
+    paddingTop: 14,
+    paddingBottom: 26,
+    borderBottomLeftRadius: 26,
+    borderBottomRightRadius: 26,
+  },
+  heroTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 14,
+  },
+  brandBadge: {
+    backgroundColor: 'rgba(245, 158, 11, 0.18)',
+    borderWidth: 1,
+    borderColor: 'rgba(245, 158, 11, 0.45)',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  brandBadgeText: { fontSize: 10, fontWeight: '800', color: colors.gold, letterSpacing: 0.8 },
+  livePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: 'rgba(22, 163, 74, 0.2)',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  liveDot: { width: 7, height: 7, borderRadius: 3.5, backgroundColor: '#4ADE80' },
+  liveText: { fontSize: 11, fontWeight: '700', color: '#DCFCE7' },
+  greeting: { fontSize: 24, fontWeight: '800', color: '#FFFFFF', letterSpacing: -0.3 },
+  date: { fontSize: 13, color: '#CBD5E1', marginTop: 4, fontWeight: '500' },
+  body: { padding: 16, marginTop: 4 },
+  sectionTitle: { fontSize: 13, fontWeight: '800', color: colors.textMuted, textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 12 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
+  actionBanner: {
+    marginTop: 6,
+    backgroundColor: colors.surface,
+    borderRadius: 18,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  actionBannerLeft: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 },
+  actionIconBox: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  actionTitle: { fontSize: 15, fontWeight: '800', color: colors.text },
+  actionSubtitle: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
+  actionArrow: { fontSize: 20, fontWeight: '800', color: colors.navy, marginLeft: 8 },
 });

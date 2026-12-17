@@ -3,12 +3,13 @@ import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'rea
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import Icon from 'react-native-vector-icons/Feather';
 import { fetchMyOrders } from '../api/orders';
 import { useAuth } from '../store/AuthContext';
+import { useCart } from '../store/CartContext';
 import { EmptyState, ErrorBanner, LoadingView } from '../components/common';
 import { getApiErrorMessage } from '../api/client';
-import { getStatusColor } from '../config/theme';
-import { colors } from '../config/theme';
+import { colors, getStatusColor } from '../config/theme';
 import { formatCurrency, formatDate, formatStatusLabel } from '../utils/formatters';
 import type { RootStackParamList } from '../navigation/types';
 import type { OrderListItem } from '../types/order';
@@ -18,6 +19,7 @@ type Nav = NativeStackNavigationProp<RootStackParamList>;
 export function OrdersScreen() {
   const navigation = useNavigation<Nav>();
   const { isLoggedIn } = useAuth();
+  const { cart } = useCart();
   const [orders, setOrders] = useState<OrderListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -44,27 +46,59 @@ export function OrdersScreen() {
     }, [isLoggedIn]),
   );
 
+  const renderHeader = () => (
+    <View style={styles.topHeader}>
+      <View style={styles.titleRow}>
+        <Text style={styles.pageTitle}>My Orders</Text>
+        {isLoggedIn && !loading ? (
+          <Text style={styles.countText}>
+            ({orders.length} {orders.length === 1 ? 'order' : 'orders'})
+          </Text>
+        ) : null}
+      </View>
+      <View style={styles.headerActions}>
+        <Pressable style={styles.wishlistLink} onPress={() => navigation.navigate('Wishlist')}>
+          <Icon name="heart" size={15} color={colors.primary} />
+          <Text style={styles.wishlistText}>Wishlist</Text>
+        </Pressable>
+        <Pressable style={styles.cartIconBtn} onPress={() => navigation.navigate('Cart')}>
+          <Icon name="shopping-bag" size={17} color={colors.navy} />
+          {cart.item_count > 0 ? (
+            <View style={styles.cartBadge}>
+              <Text style={styles.cartBadgeText}>{cart.item_count > 9 ? '9+' : cart.item_count}</Text>
+            </View>
+          ) : null}
+        </Pressable>
+      </View>
+    </View>
+  );
+
   if (!isLoggedIn) {
     return (
-      <SafeAreaView style={styles.safe}>
-        <EmptyState title="Log in to see your orders" />
-        <Pressable style={styles.loginBtn} onPress={() => navigation.navigate('Login', { redirectTo: 'Main' })}>
-          <Text style={styles.loginBtnText}>Log In</Text>
-        </Pressable>
+      <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+        {renderHeader()}
+        <View style={styles.guestWrap}>
+          <EmptyState title="Log in to see your orders" subtitle="Track deliveries, view invoices, and reorder in one tap." />
+          <Pressable style={styles.loginBtn} onPress={() => navigation.navigate('Login', { redirectTo: 'Main' })}>
+            <Text style={styles.loginBtnText}>Log In</Text>
+          </Pressable>
+        </View>
       </SafeAreaView>
     );
   }
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.safe}>
+      <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+        {renderHeader()}
         <LoadingView />
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+      {renderHeader()}
       {error ? <ErrorBanner message={error} /> : null}
       <FlatList
         data={orders}
@@ -76,18 +110,35 @@ export function OrdersScreen() {
           const paymentColor = getStatusColor(item.payment_status);
           return (
             <Pressable style={styles.card} onPress={() => navigation.navigate('OrderDetail', { id: item.id })}>
-              <View style={styles.headerRow}>
-                <Text style={styles.orderNo}>{item.order_no}</Text>
+              <View style={styles.cardTop}>
+                <View style={styles.iconBox}>
+                  <Icon name="package" size={18} color={colors.navy} />
+                </View>
+                <View style={styles.orderMeta}>
+                  <Text style={styles.orderNo} numberOfLines={1}>
+                    #{item.order_no}
+                  </Text>
+                  <Text style={styles.date}>{formatDate(item.created_at)}</Text>
+                </View>
                 <Text style={styles.total}>{formatCurrency(item.grand_total)}</Text>
               </View>
-              <Text style={styles.date}>{formatDate(item.created_at)}</Text>
-              <View style={styles.badgeRow}>
-                <View style={[styles.badge, { backgroundColor: statusColor.bg }]}>
-                  <Text style={[styles.badgeText, { color: statusColor.fg }]}>{formatStatusLabel(item.status)}</Text>
+
+              <View style={styles.divider} />
+
+              <View style={styles.cardBottom}>
+                <View style={styles.badgeRow}>
+                  <View style={[styles.badge, { backgroundColor: statusColor.bg }]}>
+                    <Text style={[styles.badgeText, { color: statusColor.fg }]}>
+                      Order: {formatStatusLabel(item.status)}
+                    </Text>
+                  </View>
+                  <View style={[styles.badge, { backgroundColor: paymentColor.bg }]}>
+                    <Text style={[styles.badgeText, { color: paymentColor.fg }]}>
+                      Pay: {formatStatusLabel(item.payment_status)}
+                    </Text>
+                  </View>
                 </View>
-                <View style={[styles.badge, { backgroundColor: paymentColor.bg }]}>
-                  <Text style={[styles.badgeText, { color: paymentColor.fg }]}>{formatStatusLabel(item.payment_status)}</Text>
-                </View>
+                <Text style={styles.viewLink}>Details →</Text>
               </View>
             </Pressable>
           );
@@ -100,16 +151,76 @@ export function OrdersScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
-  list: { padding: 16 },
+  topHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  titleRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
+  pageTitle: { fontSize: 21, fontWeight: '900', color: colors.navy },
+  countText: { fontSize: 13, fontWeight: '600', color: colors.textMuted },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  wishlistLink: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 6, paddingHorizontal: 8 },
+  wishlistText: { fontSize: 13, fontWeight: '700', color: colors.primary },
+  cartIconBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: colors.primarySubtle,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cartBadge: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    minWidth: 17,
+    height: 17,
+    borderRadius: 9,
+    backgroundColor: colors.navy,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+  },
+  cartBadgeText: { color: colors.gold, fontSize: 9.5, fontWeight: '900' },
+  guestWrap: { flex: 1, justifyContent: 'center', paddingBottom: 40 },
+  list: { padding: 16, paddingBottom: 28 },
   emptyContainer: { flexGrow: 1 },
-  loginBtn: { alignSelf: 'center', backgroundColor: colors.primary, paddingHorizontal: 28, paddingVertical: 12, borderRadius: 12, marginTop: 16 },
-  loginBtnText: { color: '#fff', fontWeight: '700', fontSize: 14 },
-  card: { backgroundColor: colors.surface, borderRadius: 14, padding: 14, marginBottom: 12, borderWidth: 1, borderColor: colors.border },
-  headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  orderNo: { fontSize: 14, fontWeight: '800', color: colors.text },
-  total: { fontSize: 14, fontWeight: '800', color: colors.text },
+  loginBtn: { alignSelf: 'center', backgroundColor: colors.navy, paddingHorizontal: 30, paddingVertical: 13, borderRadius: 999, marginTop: 12 },
+  loginBtnText: { color: '#fff', fontWeight: '800', fontSize: 14 },
+  card: {
+    backgroundColor: colors.surface,
+    borderRadius: 16,
+    padding: 14,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  cardTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  iconBox: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: colors.primaryTint,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  orderMeta: { flex: 1 },
+  orderNo: { fontSize: 14.5, fontWeight: '800', color: colors.navy },
   date: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
-  badgeRow: { flexDirection: 'row', gap: 8, marginTop: 10 },
+  total: { fontSize: 16, fontWeight: '900', color: colors.primary },
+  divider: { height: 1, backgroundColor: colors.border, marginVertical: 11 },
+  cardBottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, flex: 1 },
   badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
   badgeText: { fontSize: 11, fontWeight: '700' },
+  viewLink: { fontSize: 12.5, fontWeight: '700', color: colors.primary },
 });

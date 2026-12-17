@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { createAddress, fetchAddresses, updateAddress } from '../api/auth';
+import { fetchPincodeServiceability } from '../api/catalog';
 import { getApiErrorMessage } from '../api/client';
 import { AppButton, ErrorBanner, LoadingView } from '../components/common';
 import { colors } from '../config/theme';
@@ -31,6 +32,36 @@ export function AddressFormScreen() {
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [postOffices, setPostOffices] = useState<string[]>([]);
+  const [pincodeDistrict, setPincodeDistrict] = useState('');
+  const [showCityDropdown, setShowCityDropdown] = useState(false);
+
+  useEffect(() => {
+    const clean = pincode.trim();
+    if (!/^[1-9]\d{5}$/.test(clean)) {
+      setPostOffices([]);
+      return;
+    }
+    let alive = true;
+    fetchPincodeServiceability(clean)
+      .then(res => {
+        if (!alive || !res?.serviceable) return;
+        const offices: string[] =
+          Array.isArray(res.post_offices) && res.post_offices.length > 0
+            ? res.post_offices
+            : res.area
+              ? [String(res.area)]
+              : [];
+        setPostOffices(offices);
+        setPincodeDistrict(String(res.district || ''));
+        if (res.district || res.area) setCityDistrict(prev => prev || res.district || res.area || '');
+        if (res.state) setState(prev => prev || res.state || '');
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [pincode]);
 
   useEffect(() => {
     if (!isEdit) return;
@@ -114,9 +145,45 @@ export function AddressFormScreen() {
           <Field label="Address Line 1" value={line1} onChangeText={setLine1} placeholder="House/Flat no., Street" />
           <Field label="Address Line 2 (optional)" value={line2} onChangeText={setLine2} placeholder="Area, Colony" />
           <Field label="Landmark (optional)" value={landmark} onChangeText={setLandmark} placeholder="Nearby landmark" />
-          <Field label="City / District" value={cityDistrict} onChangeText={setCityDistrict} placeholder="City or district" />
-          <Field label="State" value={state} onChangeText={setState} placeholder="State" />
           <Field label="Pincode" value={pincode} onChangeText={setPincode} placeholder="6-digit pincode" keyboardType="number-pad" maxLength={6} />
+          <Field
+            label="City / Area"
+            value={cityDistrict}
+            onChangeText={val => {
+              setCityDistrict(val);
+              if (postOffices.length > 0) setShowCityDropdown(true);
+            }}
+            onFocus={() => {
+              if (postOffices.length > 0) setShowCityDropdown(true);
+            }}
+            placeholder="Type area or city"
+          />
+          {showCityDropdown && postOffices.length > 0 ? (() => {
+            const q = cityDistrict.trim().toLowerCase();
+            const filtered = q ? postOffices.filter(po => po.toLowerCase().includes(q)) : postOffices;
+            const listToShow = filtered.length > 0 ? filtered : postOffices;
+            return (
+              <View style={styles.dropdownBox}>
+                <Text style={styles.dropdownHint}>Select locality ({listToShow.length} for {pincode})</Text>
+                <ScrollView style={styles.dropdownScroll} nestedScrollEnabled keyboardShouldPersistTaps="handled">
+                  {listToShow.map(po => (
+                    <Pressable
+                      key={po}
+                      style={styles.dropdownItem}
+                      onPress={() => {
+                        setCityDistrict(pincodeDistrict ? `${po}, ${pincodeDistrict}` : po);
+                        setShowCityDropdown(false);
+                      }}
+                    >
+                      <Text style={styles.dropdownItemText}>{po}</Text>
+                      {pincodeDistrict ? <Text style={styles.dropdownItemSub}>{pincodeDistrict}</Text> : null}
+                    </Pressable>
+                  ))}
+                </ScrollView>
+              </View>
+            );
+          })() : null}
+          <Field label="State" value={state} onChangeText={setState} placeholder="State" />
 
           <View style={styles.row}>
             <Text style={styles.label}>Set as default address</Text>
@@ -134,6 +201,7 @@ function Field(props: {
   label: string;
   value: string;
   onChangeText: (v: string) => void;
+  onFocus?: () => void;
   placeholder: string;
   keyboardType?: 'default' | 'phone-pad' | 'number-pad';
   maxLength?: number;
@@ -145,6 +213,7 @@ function Field(props: {
         style={styles.input}
         value={props.value}
         onChangeText={props.onChangeText}
+        onFocus={props.onFocus}
         placeholder={props.placeholder}
         placeholderTextColor={colors.textMuted}
         keyboardType={props.keyboardType ?? 'default'}
@@ -163,4 +232,33 @@ const styles = StyleSheet.create({
   input: { borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: colors.text, backgroundColor: colors.surface },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8, marginBottom: 20 },
   submit: { marginTop: 4 },
+  dropdownBox: {
+    borderWidth: 1,
+    borderColor: '#D6E0FA',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    marginBottom: 14,
+    marginTop: -6,
+    overflow: 'hidden',
+  },
+  dropdownHint: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.primary,
+    backgroundColor: colors.primaryTint,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  dropdownScroll: { maxHeight: 170 },
+  dropdownItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  dropdownItemText: { fontSize: 13, fontWeight: '700', color: colors.navy },
+  dropdownItemSub: { fontSize: 11.5, color: colors.textMuted },
 });
