@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Icon from 'react-native-vector-icons/Feather';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { fetchDeliveries } from '../api/deliveries';
@@ -86,7 +87,7 @@ export function DeliveriesListScreen() {
     <SafeAreaView style={styles.safe} edges={['bottom']}>
       <View style={styles.searchWrap}>
         <View style={[styles.searchBox, cardShadow]}>
-          <Text style={styles.searchIcon}>🔍</Text>
+          <Icon name="search" size={16} color={colors.textMuted} style={styles.searchIcon} />
           <TextInput
             style={styles.search}
             placeholder="Search order #, customer, pincode…"

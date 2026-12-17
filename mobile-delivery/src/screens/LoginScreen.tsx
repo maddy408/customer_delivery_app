@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Icon from 'react-native-vector-icons/Feather';
 import { useAuth } from '../store/AuthContext';
 import { getApiErrorMessage } from '../api/client';
 import { AppButton, ErrorBanner } from '../components/common';
@@ -46,7 +47,7 @@ export function LoginScreen() {
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <View style={styles.hero}>
             <View style={styles.emblem}>
-              <Text style={styles.emblemIcon}>🚚</Text>
+              <Icon name="truck" size={28} color={colors.navy} />
             </View>
             <Text style={styles.brand}>Adams Delivery</Text>
             <Text style={styles.subtitle}>Fleet &amp; Partner Portal</Text>

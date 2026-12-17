@@ -1,7 +1,8 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Icon from 'react-native-vector-icons/Feather';
 import { DashboardScreen } from '../screens/DashboardScreen';
 import { DeliveriesStackNavigator } from './DeliveriesStackNavigator';
 import { CodSummaryScreen } from '../screens/CodSummaryScreen';
@@ -12,10 +13,10 @@ import type { MainTabParamList } from './types';
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
 const ICONS: Record<keyof MainTabParamList, string> = {
-  Dashboard: '🏠',
-  Deliveries: '📦',
-  CodSummary: '💰',
-  Profile: '👤',
+  Dashboard: 'home',
+  Deliveries: 'package',
+  CodSummary: 'credit-card',
+  Profile: 'user',
 };
 
 export function MainTabNavigator() {
@@ -31,20 +32,20 @@ export function MainTabNavigator() {
           backgroundColor: colors.surface,
           borderTopColor: colors.border,
           borderTopWidth: 1,
-          height: 60 + Math.max(insets.bottom, 6),
+          height: 62 + Math.max(insets.bottom, 6),
           paddingBottom: Math.max(insets.bottom, 6),
           paddingTop: 6,
         },
-        tabBarIcon: ({ focused }) => (
+        tabBarIcon: ({ focused, color }) => (
           <View
             style={{
               backgroundColor: focused ? colors.primaryLight : 'transparent',
-              paddingHorizontal: 12,
-              paddingVertical: 3,
+              paddingHorizontal: 14,
+              paddingVertical: 4,
               borderRadius: 999,
             }}
           >
-            <Text style={{ fontSize: 17 }}>{ICONS[route.name]}</Text>
+            <Icon name={ICONS[route.name]} size={19} color={color} />
           </View>
         ),
       })}

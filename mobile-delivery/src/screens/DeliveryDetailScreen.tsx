@@ -1,6 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Icon from 'react-native-vector-icons/Feather';
 import { useFocusEffect, useRoute, type RouteProp } from '@react-navigation/native';
 import { fetchDeliveryDetail, updateDeliveryStatus, collectCod, sendDeliveryOtp, verifyDeliveryOtpAndComplete } from '../api/deliveries';
 import { getApiErrorMessage } from '../api/client';
@@ -190,17 +191,19 @@ export function DeliveryDetailScreen() {
         <View style={[styles.card, cardShadow]}>
           <Text style={styles.sectionTitle}>Customer &amp; Drop Location</Text>
           <Text style={styles.customerName}>{delivery.customer_name ?? '—'}</Text>
-          <Text style={styles.address}>📍 {address || 'No address on file'}</Text>
+          <Text style={styles.address}>{address || 'No address on file'}</Text>
 
           <View style={styles.actionRow}>
             {delivery.customer_phone ? (
               <Pressable style={styles.actionBtn} onPress={() => openPhoneDialer(delivery.customer_phone!)}>
-                <Text style={styles.actionBtnText}>📞 Call Customer</Text>
+                <Icon name="phone" size={14} color={colors.navy} />
+                <Text style={styles.actionBtnText}>Call Customer</Text>
               </Pressable>
             ) : null}
             {address ? (
               <Pressable style={[styles.actionBtn, styles.actionBtnGold]} onPress={() => openInMaps(address)}>
-                <Text style={[styles.actionBtnText, styles.actionBtnGoldText]}>🗺️ Open Maps</Text>
+                <Icon name="map-pin" size={14} color="#92400E" />
+                <Text style={[styles.actionBtnText, styles.actionBtnGoldText]}>Open Maps</Text>
               </Pressable>
             ) : null}
           </View>
@@ -345,10 +348,13 @@ const styles = StyleSheet.create({
   actionRow: { flexDirection: 'row', gap: 10, marginTop: 14 },
   actionBtn: {
     flex: 1,
+    flexDirection: 'row',
+    gap: 6,
     backgroundColor: colors.primaryLight,
     borderRadius: 12,
     paddingVertical: 11,
     alignItems: 'center',
+    justifyContent: 'center',
     borderWidth: 1,
     borderColor: '#C7D2FE',
   },

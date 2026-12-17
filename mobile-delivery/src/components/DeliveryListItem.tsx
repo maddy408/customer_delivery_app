@@ -1,5 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Icon from 'react-native-vector-icons/Feather';
 import { cardShadow, colors } from '../config/theme';
 import { formatCurrency, formatDateTime, joinAddress } from '../utils/formatters';
 import { StatusBadge } from './StatusBadge';
@@ -18,9 +19,12 @@ export function DeliveryListItem({ item, onPress }: { item: DeliveryListItemType
       </View>
 
       <Text style={styles.customer}>{item.customer_name ?? 'Customer'}</Text>
-      <Text style={styles.address} numberOfLines={1}>
-        📍 {joinAddress([item.shipping_city_district, item.shipping_pincode]) || 'Address pending'}
-      </Text>
+      <View style={styles.addressRow}>
+        <Icon name="map-pin" size={13} color={colors.textMuted} />
+        <Text style={styles.address} numberOfLines={1}>
+          {joinAddress([item.shipping_city_district, item.shipping_pincode]) || 'Address pending'}
+        </Text>
+      </View>
 
       <View style={styles.divider} />
 
@@ -41,7 +45,10 @@ export function DeliveryListItem({ item, onPress }: { item: DeliveryListItemType
       </View>
 
       {item.expected_delivery_date ? (
-        <Text style={styles.eta}>🕒 ETA {formatDateTime(item.expected_delivery_date)}</Text>
+        <View style={styles.etaRow}>
+          <Icon name="clock" size={12} color={colors.textMuted} />
+          <Text style={styles.eta}>ETA {formatDateTime(item.expected_delivery_date)}</Text>
+        </View>
       ) : null}
     </Pressable>
   );
@@ -83,10 +90,16 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: colors.text,
   },
+  addressRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    marginTop: 3,
+  },
   address: {
+    flex: 1,
     fontSize: 12.5,
     color: colors.textMuted,
-    marginTop: 3,
     fontWeight: '500',
   },
   divider: {
@@ -136,10 +149,15 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#92400E',
   },
+  etaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    marginTop: 8,
+  },
   eta: {
     fontSize: 11.5,
     color: colors.textMuted,
-    marginTop: 8,
     fontWeight: '600',
   },
 });

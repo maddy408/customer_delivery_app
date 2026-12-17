@@ -1,5 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import Icon from 'react-native-vector-icons/Feather';
 import { cardShadow, colors } from '../config/theme';
 import { formatCurrency } from '../utils/formatters';
 
@@ -16,7 +17,7 @@ export function SummaryCard({ label, count, amount, accent = colors.primary, ico
     <View style={[styles.card, cardShadow]}>
       <View style={styles.topRow}>
         <View style={[styles.iconBadge, { backgroundColor: `${accent}18` }]}>
-          <Text style={styles.iconText}>{icon ?? '📦'}</Text>
+          <Icon name={icon ?? 'package'} size={18} color={accent} />
         </View>
         <View style={[styles.dot, { backgroundColor: accent }]} />
       </View>

@@ -1,6 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Icon from 'react-native-vector-icons/Feather';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { fetchDeliverySummary } from '../api/deliveries';
 import { getApiErrorMessage } from '../api/client';
@@ -60,7 +61,7 @@ export function DashboardScreen() {
               <Text style={styles.liveText}>Online</Text>
             </View>
           </View>
-          <Text style={styles.greeting}>Hi, {user?.name?.split(' ')[0] ?? 'Partner'} 👋</Text>
+          <Text style={styles.greeting}>Hi, {user?.name?.split(' ')[0] ?? 'Partner'}</Text>
           <Text style={styles.date}>
             {new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}
           </Text>
@@ -76,28 +77,28 @@ export function DashboardScreen() {
               count={summary?.ready_to_dispatch.count ?? 0}
               amount={summary?.ready_to_dispatch.amount}
               accent="#D97706"
-              icon="📦"
+              icon="package"
             />
             <SummaryCard
               label="In Transit"
               count={summary?.in_transit.count ?? 0}
               amount={summary?.in_transit.amount}
               accent="#1E3A8A"
-              icon="🚚"
+              icon="truck"
             />
             <SummaryCard
               label="Delivered Today"
               count={summary?.delivered_today.count ?? 0}
               amount={summary?.delivered_today.amount}
               accent="#16A34A"
-              icon="✅"
+              icon="check-circle"
             />
             <SummaryCard
               label="COD Pending"
               count={summary?.cod_pending.count ?? 0}
               amount={summary?.cod_pending.amount}
               accent="#DC2626"
-              icon="💰"
+              icon="credit-card"
             />
           </View>
 
@@ -107,14 +108,14 @@ export function DashboardScreen() {
           >
             <View style={styles.actionBannerLeft}>
               <View style={styles.actionIconBox}>
-                <Text style={{ fontSize: 20 }}>🗺️</Text>
+                <Icon name="navigation" size={20} color={colors.navy} />
               </View>
               <View>
                 <Text style={styles.actionTitle}>Manage Assigned Deliveries</Text>
                 <Text style={styles.actionSubtitle}>Update delivery status, call &amp; collect COD</Text>
               </View>
             </View>
-            <Text style={styles.actionArrow}>→</Text>
+            <Icon name="chevron-right" size={20} color={colors.navy} />
           </Pressable>
         </View>
       </ScrollView>

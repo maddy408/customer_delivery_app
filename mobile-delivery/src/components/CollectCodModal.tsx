@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import Icon from 'react-native-vector-icons/Feather';
 import { colors } from '../config/theme';
 import { formatCurrency } from '../utils/formatters';
 import { AppButton, ErrorBanner } from './common';
@@ -15,9 +16,9 @@ interface Props {
   onSubmit: (notes: string, paymentMethod: CodPaymentMethod) => void;
 }
 
-const METHODS: Array<{ key: CodPaymentMethod; label: string }> = [
-  { key: 'CASH', label: '💵 Cash (COD)' },
-  { key: 'GPAY', label: '📱 GPay / UPI' },
+const METHODS: Array<{ key: CodPaymentMethod; label: string; icon: string }> = [
+  { key: 'CASH', label: 'Cash (COD)', icon: 'dollar-sign' },
+  { key: 'GPAY', label: 'GPay / UPI', icon: 'smartphone' },
 ];
 
 export function CollectCodModal({ visible, codAmount, submitting, error, onClose, onSubmit }: Props) {
@@ -47,6 +48,7 @@ export function CollectCodModal({ visible, codAmount, submitting, error, onClose
                   onPress={() => setPaymentMethod(m.key)}
                   style={[styles.methodBtn, active && styles.methodBtnActive]}
                 >
+                  <Icon name={m.icon} size={15} color={active ? colors.navy : colors.textMuted} />
                   <Text style={[styles.methodText, active && styles.methodTextActive]}>{m.label}</Text>
                 </Pressable>
               );
@@ -96,12 +98,15 @@ const styles = StyleSheet.create({
   methodRow: { flexDirection: 'row', gap: 10, marginBottom: 14 },
   methodBtn: {
     flex: 1,
+    flexDirection: 'row',
+    gap: 6,
     paddingVertical: 11,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: '#F8FAFC',
     alignItems: 'center',
+    justifyContent: 'center',
   },
   methodBtnActive: {
     backgroundColor: colors.primaryLight,
