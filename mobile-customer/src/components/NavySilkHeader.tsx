@@ -53,9 +53,9 @@ export function NavySilkHeader({
           <Text style={styles.title} numberOfLines={1}>
             {title}
           </Text>
-        ) : (
+        ) : !leftContent ? (
           <View style={styles.titleSpacer} />
-        )}
+        ) : null}
 
         <View style={styles.rightSlot}>{rightContent}</View>
       </View>

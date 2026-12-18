@@ -2,7 +2,9 @@ import { api } from './client';
 import type { WishlistResponse } from '../types/cart';
 
 export async function fetchWishlist(): Promise<WishlistResponse> {
-  const res = await api.get<WishlistResponse>('/wishlist');
+  const res = await api.get<WishlistResponse>('/wishlist', {
+    params: { _t: Date.now() },
+  });
   return res.data;
 }
 

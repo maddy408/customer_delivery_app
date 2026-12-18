@@ -120,6 +120,8 @@ export interface Subcategory {
   name: string;
   slug: string;
   category_ids: number[];
+  image_path?: string | null;
+  thumb_path?: string | null;
 }
 
 export interface Banner {

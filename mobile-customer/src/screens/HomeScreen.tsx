@@ -9,6 +9,7 @@ import { resolveImageUrl } from '../api/client';
 import { fetchUnreadCount } from '../api/notifications';
 import { useAuth } from '../store/AuthContext';
 import { useCart } from '../store/CartContext';
+import { useWishlist } from '../store/WishlistContext';
 import { ProductCard } from '../components/ProductCard';
 import { FadeSlideIn, PulseBadge, ScalePressable } from '../components/AnimatedPrimitives';
 import { LoadingView } from '../components/common';
@@ -54,10 +55,13 @@ function sectionQueryParams(section: HomeSection): catalogApi.ProductQueryParams
   return s ? { section: s, limit } : null;
 }
 
+const BRAND_LOGO = require('../images/logo.png');
+
 export function HomeScreen() {
   const navigation = useNavigation<Nav>();
   const { isLoggedIn } = useAuth();
   const { cart } = useCart();
+  const { productIds: wishlistIds } = useWishlist();
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -285,7 +289,7 @@ export function HomeScreen() {
         leftContent={
           <View style={styles.brandLeft}>
             <View style={styles.brandAvatar}>
-              <Icon name="shopping-cart" size={16} color={colors.navy} />
+              <Image source={BRAND_LOGO} style={styles.brandLogoImg} resizeMode="contain" />
             </View>
             <View style={styles.brandCopy}>
               <Text style={styles.brand} numberOfLines={1}>
@@ -305,11 +309,24 @@ export function HomeScreen() {
         }
         rightContent={
           <View style={styles.headerIcons}>
-            <Pressable style={styles.iconBtn} onPress={() => navigation.navigate('Shop')}>
-              <Icon name="search" size={18} color="#FFFFFF" />
+            <Pressable style={styles.iconBtn} onPress={() => navigation.navigate('Wishlist')}>
+              <Icon name="heart" size={17} color="#FFFFFF" />
+              {wishlistIds.length > 0 ? (
+                <PulseBadge style={styles.unreadDot}>
+                  <Text style={styles.unreadDotText}>{wishlistIds.length > 9 ? '9+' : wishlistIds.length}</Text>
+                </PulseBadge>
+              ) : null}
+            </Pressable>
+            <Pressable style={styles.iconBtn} onPress={() => navigation.navigate('Cart')}>
+              <Icon name="shopping-cart" size={17} color="#FFFFFF" />
+              {cart.item_count > 0 ? (
+                <PulseBadge style={styles.unreadDot}>
+                  <Text style={styles.unreadDotText}>{cart.item_count > 9 ? '9+' : cart.item_count}</Text>
+                </PulseBadge>
+              ) : null}
             </Pressable>
             <Pressable style={styles.iconBtn} onPress={() => navigation.navigate('Notifications')}>
-              <Icon name="bell" size={18} color="#FFFFFF" />
+              <Icon name="bell" size={17} color="#FFFFFF" />
               {unreadCount > 0 ? (
                 <PulseBadge style={styles.unreadDot}>
                   <Text style={styles.unreadDotText}>{unreadCount > 9 ? '9+' : unreadCount}</Text>
@@ -485,23 +502,26 @@ function ProductRail({
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
-  brandLeft: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, marginRight: 8 },
+  brandLeft: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 9, marginRight: 6 },
   brandCopy: { flex: 1 },
   brandAvatar: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    backgroundColor: colors.gold,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  brand: { fontSize: 18, fontWeight: '900', color: '#FFFFFF', letterSpacing: -0.2 },
-  headerIcons: { flexDirection: 'row', gap: 6 },
-  iconBtn: {
     width: 36,
     height: 36,
-    borderRadius: 18,
-    backgroundColor: 'rgba(255,255,255,0.12)',
+    borderRadius: 10,
+    backgroundColor: '#FFFFFF',
+    padding: 3,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  brandLogoImg: { width: '100%', height: '100%' },
+  brand: { fontSize: 16.5, fontWeight: '900', color: '#FFFFFF', letterSpacing: -0.2 },
+  headerIcons: { flexDirection: 'row', gap: 6 },
+  iconBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: 'rgba(255,255,255,0.14)',
     alignItems: 'center',
     justifyContent: 'center',
   },

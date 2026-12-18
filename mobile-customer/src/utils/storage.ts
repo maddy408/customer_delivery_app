@@ -10,6 +10,7 @@ const KEYS = {
   PERMISSION_ASKED_FLAGS: 'adams_permission_asked_flags',
   DELIVERY_LOCATION: 'adams_delivery_location',
   LOCATION_PROMPT_DISMISSED: 'adams_location_prompt_dismissed',
+  WISHLIST_IDS: 'adams_wishlist_ids',
 } as const;
 
 export const authStorage = {
@@ -150,5 +151,21 @@ export const locationPromptStorage = {
   },
   async setDismissed(dismissed = true): Promise<void> {
     await AsyncStorage.setItem(KEYS.LOCATION_PROMPT_DISMISSED, dismissed ? 'true' : 'false');
+  },
+};
+
+export const wishlistStorage = {
+  async getIds(): Promise<number[]> {
+    const raw = await AsyncStorage.getItem(KEYS.WISHLIST_IDS);
+    if (!raw) return [];
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.map(Number).filter(n => Number.isFinite(n) && n > 0) : [];
+    } catch {
+      return [];
+    }
+  },
+  async setIds(ids: number[]): Promise<void> {
+    await AsyncStorage.setItem(KEYS.WISHLIST_IDS, JSON.stringify(ids));
   },
 };

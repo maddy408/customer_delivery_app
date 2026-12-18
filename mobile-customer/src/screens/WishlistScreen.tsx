@@ -1,156 +1,208 @@
 import React, { useCallback, useState } from 'react';
-import { FlatList, Image, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import Icon from 'react-native-vector-icons/Feather';
+import * as catalogApi from '../api/catalog';
 import * as wishlistApi from '../api/wishlist';
-import { resolveImageUrl } from '../api/client';
-import { useWishlist } from '../store/WishlistContext';
-import { EmptyState, ErrorBanner, LoadingView } from '../components/common';
-import { NavySilkHeader } from '../components/NavySilkHeader';
 import { getApiErrorMessage } from '../api/client';
+import { useWishlist } from '../store/WishlistContext';
+import { AppButton, EmptyState, ErrorBanner, LoadingView } from '../components/common';
+import { NavySilkHeader } from '../components/NavySilkHeader';
+import { ProductCard } from '../components/ProductCard';
+import { FloatingCartBar } from '../components/FloatingCartBar';
 import { colors } from '../config/theme';
-import { formatCurrency } from '../utils/formatters';
 import type { RootStackParamList } from '../navigation/types';
+import type { ProductDetail, ProductSummary } from '../types/product';
 import type { WishlistItem } from '../types/cart';
 
-type Nav = NativeStackNavigationProp<RootStackParamList, 'Wishlist'>;
+type Nav = NativeStackNavigationProp<RootStackParamList>;
+
+function toProductSummaryFromWishlist(w: WishlistItem): ProductSummary {
+  return {
+    id: Number(w.product_id),
+    name: w.name,
+    short_name: null,
+    slug: w.slug,
+    product_code: w.product_code,
+    is_active: w.is_active,
+    is_ecommerce_enabled: 1,
+    is_featured: 0,
+    is_trending: 0,
+    is_deal: 0,
+    show_discount: 1,
+    short_description: null,
+    brand_id: null,
+    brand_name: w.brand_name,
+    category_id: null,
+    category_ids: [],
+    primary_image: w.primary_image,
+    min_price: w.min_price,
+    max_price: w.max_price,
+    mrp: w.mrp,
+    variant_count: 1,
+    total_stock: 1,
+    avg_rating: null,
+    review_count: 0,
+  };
+}
+
+function toProductSummaryFromDetail(d: ProductDetail): ProductSummary {
+  const defaultVar = d.variants.find(v => Number(v.is_default) === 1) ?? d.variants[0];
+  return {
+    ...d,
+    primary_image: d.primary_image || d.images?.[0]?.image_path || null,
+    variant_id: defaultVar?.id ?? null,
+    min_price: defaultVar?.retail_price ?? d.min_price,
+    mrp: defaultVar?.mrp ?? d.mrp,
+    total_stock: d.variants.reduce((sum, v) => sum + Number(v.available ?? 0), 0),
+    packs: d.variants.map(v => ({
+      id: v.id,
+      label:
+        v.attribute_values?.map(a => a.value).join(' / ') ||
+        v.size_label ||
+        v.color_name ||
+        v.sku ||
+        '',
+      price: v.retail_price,
+      mrp: v.mrp,
+      available: Number(v.available ?? 0),
+    })),
+  };
+}
 
 export function WishlistScreen() {
   const navigation = useNavigation<Nav>();
-  const { refresh: refreshIds } = useWishlist();
-  const [items, setItems] = useState<WishlistItem[]>([]);
+  const { productIds, refresh: refreshIds } = useWishlist();
+  const [products, setProducts] = useState<ProductSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async (isRefresh = false) => {
-    isRefresh ? setRefreshing(true) : setLoading(true);
-    setError(null);
-    try {
-      const res = await wishlistApi.fetchWishlist();
-      setItems(res.items);
-    } catch (err) {
-      setError(getApiErrorMessage(err, 'Could not load wishlist.'));
-    } finally {
-      setRefreshing(false);
-      setLoading(false);
-    }
-  }, []);
+  const load = useCallback(
+    async (isRefresh = false) => {
+      isRefresh ? setRefreshing(true) : setLoading(true);
+      setError(null);
+      try {
+        const res = await wishlistApi.fetchWishlist().catch(() => ({ items: [] as WishlistItem[], product_ids: [] as number[] }));
+        const apiItems = Array.isArray(res.items) ? res.items : [];
+        const byId = new Map<number, ProductSummary>();
+
+        apiItems.forEach(item => {
+          byId.set(Number(item.product_id), toProductSummaryFromWishlist(item));
+        });
+
+        // For any locally saved wishlist IDs not returned by the API (or when variants/packs are needed),
+        // fetch full product details so Add to Cart and prices work seamlessly like Meesho.
+        const allIds = Array.from(new Set([...productIds, ...apiItems.map(i => Number(i.product_id))]));
+        if (allIds.length > 0) {
+          const details = await Promise.all(
+            allIds.map(id => catalogApi.fetchProductDetail(id).catch(() => null)),
+          );
+          details.forEach(detail => {
+            if (detail) {
+              byId.set(detail.id, toProductSummaryFromDetail(detail));
+            }
+          });
+        }
+
+        const ordered = allIds.map(id => byId.get(id)).filter((p): p is ProductSummary => Boolean(p));
+        setProducts(ordered);
+        await refreshIds();
+      } catch (err) {
+        setError(getApiErrorMessage(err, 'Could not load wishlist.'));
+      } finally {
+        setRefreshing(false);
+        setLoading(false);
+      }
+    },
+    [productIds, refreshIds],
+  );
 
   useFocusEffect(
     useCallback(() => {
       load();
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []),
+    }, [productIds.length]),
   );
 
-  async function handleRemove(productId: number) {
-    setItems(prev => prev.filter(i => i.product_id !== productId));
-    await wishlistApi.removeFromWishlist(productId);
-    refreshIds();
-  }
-
-  if (loading) {
-    return (
-      <View style={styles.safe}>
-        <NavySilkHeader
-          slim
-          title="Wishlist"
-          onBack={navigation.canGoBack() ? () => navigation.goBack() : undefined}
-        />
-        <LoadingView />
-      </View>
-    );
-  }
+  // Filter out immediately when user taps heart on a card inside WishlistScreen
+  const visibleProducts = products.filter(p => productIds.includes(p.id));
 
   return (
     <View style={styles.safe}>
       <NavySilkHeader
         slim
-        title="Wishlist"
+        title={`My Wishlist (${visibleProducts.length})`}
         onBack={navigation.canGoBack() ? () => navigation.goBack() : undefined}
-      />
-      {error ? <ErrorBanner message={error} /> : null}
-      <FlatList
-        data={items}
-        keyExtractor={item => String(item.product_id)}
-        numColumns={2}
-        columnWrapperStyle={items.length > 0 ? styles.gridRow : undefined}
-        contentContainerStyle={items.length === 0 ? styles.emptyContainer : styles.list}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} colors={[colors.primary]} />}
-        renderItem={({ item }) => (
-          <Pressable style={styles.card} onPress={() => navigation.navigate('ProductDetail', { id: item.product_id })}>
-            <View style={styles.imageWrap}>
-              {item.primary_image ? (
-                <Image source={{ uri: resolveImageUrl(item.primary_image) }} style={styles.image} resizeMode="cover" />
-              ) : (
-                <View style={[styles.image, styles.imagePlaceholder]} />
-              )}
-              <Pressable style={styles.removeBtn} onPress={() => handleRemove(item.product_id)} hitSlop={8}>
-                <Text style={styles.removeText}>♥</Text>
-              </Pressable>
-            </View>
-            <View style={styles.info}>
-              <Text style={styles.name} numberOfLines={2}>
-                {item.name}
-              </Text>
-              <Text style={styles.price}>{formatCurrency(item.min_price)}</Text>
-              <Text style={styles.delivery}>Free delivery</Text>
-              <Pressable style={styles.addBtn} onPress={() => navigation.navigate('ProductDetail', { id: item.product_id })}>
-                <Text style={styles.addBtnText}>View & Add</Text>
-              </Pressable>
-            </View>
+        rightContent={
+          <Pressable style={styles.searchBtn} onPress={() => navigation.navigate('Shop')} hitSlop={8}>
+            <Icon name="search" size={18} color="#FFFFFF" />
           </Pressable>
-        )}
-        ListEmptyComponent={<EmptyState title="Your wishlist is empty" subtitle="Tap the heart icon on any product to save it here." />}
+        }
       />
+
+      {error ? <ErrorBanner message={error} /> : null}
+
+      {loading && visibleProducts.length === 0 ? (
+        <LoadingView label="Loading wishlist…" />
+      ) : (
+        <FlatList
+          data={visibleProducts}
+          keyExtractor={item => String(item.id)}
+          numColumns={2}
+          columnWrapperStyle={visibleProducts.length > 0 ? styles.gridRow : undefined}
+          contentContainerStyle={visibleProducts.length === 0 ? styles.emptyContainer : styles.list}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} colors={[colors.navy]} />}
+          renderItem={({ item }) => (
+            <ProductCard
+              product={item}
+              containerStyle={styles.gridCard}
+              onPress={() => navigation.navigate('ProductDetail', { id: item.id })}
+            />
+          )}
+          ListEmptyComponent={
+            <View style={styles.emptyWrap}>
+              <View style={styles.emptyIconCircle}>
+                <Icon name="heart" size={32} color={colors.primary} />
+              </View>
+              <EmptyState
+                title="Your wishlist is empty"
+                subtitle="Tap the heart icon on any product to save your favorites here."
+              />
+              <AppButton
+                label="Explore Products"
+                onPress={() => navigation.navigate('Shop')}
+                style={styles.exploreBtn}
+              />
+            </View>
+          }
+        />
+      )}
+
+      <FloatingCartBar />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
-  list: { padding: 14 },
+  searchBtn: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  list: { padding: 14, paddingBottom: 88 },
   gridRow: { justifyContent: 'space-between' },
-  emptyContainer: { flexGrow: 1 },
-  card: { width: '48.2%', marginBottom: 16 },
-  imageWrap: {
-    aspectRatio: 1,
-    borderRadius: 16,
-    backgroundColor: colors.primarySubtle,
+  gridCard: { width: '48.2%' },
+  emptyContainer: { flexGrow: 1, justifyContent: 'center', padding: 24 },
+  emptyWrap: { alignItems: 'center', gap: 12 },
+  emptyIconCircle: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: colors.lightBlueCard,
     borderWidth: 1,
-    borderColor: colors.border,
-    overflow: 'hidden',
-  },
-  image: { width: '100%', height: '100%' },
-  imagePlaceholder: { backgroundColor: colors.primaryTint },
-  info: { paddingTop: 8, paddingHorizontal: 2 },
-  name: { fontSize: 13.5, fontWeight: '700', color: colors.navy, minHeight: 36, lineHeight: 18 },
-  price: { fontSize: 15, fontWeight: '800', color: colors.primary, marginTop: 3 },
-  delivery: { fontSize: 11, fontWeight: '600', color: colors.success, marginTop: 2 },
-  addBtn: {
-    marginTop: 8,
-    height: 36,
-    borderRadius: 999,
-    backgroundColor: colors.gold,
-    borderWidth: 1,
-    borderColor: colors.goldBorder,
+    borderColor: colors.lightBlueBorder,
     alignItems: 'center',
     justifyContent: 'center',
+    marginBottom: 4,
   },
-  addBtnText: { fontSize: 12.5, fontWeight: '800', color: colors.navy },
-  removeBtn: {
-    position: 'absolute',
-    top: 10,
-    right: 10,
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    elevation: 3,
-  },
-  removeText: { fontSize: 16, color: colors.primary },
+  exploreBtn: { minWidth: 200 },
 });

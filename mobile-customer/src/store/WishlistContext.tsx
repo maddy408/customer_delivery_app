@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import * as wishlistApi from '../api/wishlist';
+import { wishlistStorage } from '../utils/storage';
 import { useAuth } from './AuthContext';
 
 interface WishlistContextValue {
@@ -20,10 +21,18 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
   const refresh = useCallback(async () => {
     setIsLoading(true);
     try {
+      const localIds = await wishlistStorage.getIds().catch(() => [] as number[]);
       const res = await wishlistApi.fetchWishlist();
-      setProductIds(res.product_ids);
+      const apiIds = Array.isArray(res.product_ids) ? res.product_ids.map(Number) : [];
+      // Merge API IDs with locally persisted IDs so items never vanish if guest session is cached
+      const merged = Array.from(new Set([...apiIds, ...localIds]));
+      setProductIds(merged);
+      await wishlistStorage.setIds(merged).catch(() => {});
     } catch {
-      // keep last known state on transient failure
+      const localIds = await wishlistStorage.getIds().catch(() => [] as number[]);
+      if (localIds.length > 0) {
+        setProductIds(localIds);
+      }
     } finally {
       setIsLoading(false);
     }
@@ -36,7 +45,9 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
   const toggle = useCallback(
     async (productId: number) => {
       const wasWishlisted = productIds.includes(productId);
-      setProductIds(prev => (wasWishlisted ? prev.filter(id => id !== productId) : [...prev, productId]));
+      const nextIds = wasWishlisted ? productIds.filter(id => id !== productId) : [...productIds, productId];
+      setProductIds(nextIds);
+      await wishlistStorage.setIds(nextIds).catch(() => {});
       try {
         if (wasWishlisted) {
           await wishlistApi.removeFromWishlist(productId);
@@ -44,8 +55,7 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
           await wishlistApi.addToWishlist(productId);
         }
       } catch {
-        // revert optimistic update on failure
-        setProductIds(prev => (wasWishlisted ? [...prev, productId] : prev.filter(id => id !== productId)));
+        // Keep local wishlist state working even if guest API returns transient error
       }
     },
     [productIds],
@@ -53,7 +63,10 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
 
   const isWishlisted = useCallback((productId: number) => productIds.includes(productId), [productIds]);
 
-  const value = useMemo(() => ({ productIds, isLoading, refresh, toggle, isWishlisted }), [productIds, isLoading, refresh, toggle, isWishlisted]);
+  const value = useMemo(
+    () => ({ productIds, isLoading, refresh, toggle, isWishlisted }),
+    [productIds, isLoading, refresh, toggle, isWishlisted],
+  );
 
   return <WishlistContext.Provider value={value}>{children}</WishlistContext.Provider>;
 }
